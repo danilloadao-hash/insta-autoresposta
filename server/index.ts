@@ -285,6 +285,9 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
 const servidor = createServer((req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
+  // só scripts e estilos do próprio painel; imagens também do CDN do Instagram (miniaturas dos posts)
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+  if (PRODUCAO) res.setHeader('Strict-Transport-Security', 'max-age=31536000')
   res.setHeader('X-Frame-Options', 'DENY')
   rotear(req, res).catch((e) => {
     console.error(e)
