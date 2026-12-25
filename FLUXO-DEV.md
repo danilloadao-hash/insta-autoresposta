@@ -46,5 +46,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 5 — PRODUCT.md
 - 2026-12-25 — etapa 6 — 5 telas, abas inferiores; +alerta webhook 24 h, comentários sem envio, reenviar todas
 - 2026-12-25 — etapa 7 — revisão de usabilidade: desfazer, avisos de modelo mental, validações
-- 2026-12-25 — etapa 8 — CLAUDE.md, .gitignore, primeiro commit local
 - 2026-12-25 — etapa 8 — CLAUDE.md, .gitignore, primeiro commit local (identidade pessoal)
