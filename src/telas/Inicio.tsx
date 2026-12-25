@@ -105,14 +105,18 @@ export function Inicio({ nav }: { nav: Nav }) {
       <section className="secao" aria-labelledby="t-numeros">
         <h2 id="t-numeros">Números</h2>
         <div className="numeros num" role="table">
-          <span className="cab" role="columnheader" />
-          <span className="cab val" role="columnheader" style={{ fontSize: 'var(--t-1)' }}>Hoje</span>
-          <span className="cab val" role="columnheader" style={{ fontSize: 'var(--t-1)' }}>7 dias</span>
-          <span role="rowheader">Pedidos</span><span className="val">{d.hoje.pedidos}</span><span className="val">{d.seteDias.pedidos}</span>
-          <span role="rowheader">Enviados</span><span className="val">{d.hoje.enviados}</span><span className="val">{d.seteDias.enviados}</span>
-          <span role="rowheader">Falhas</span>
-          <span className={`val${d.hoje.falhas ? ' falha' : ''}`}>{d.hoje.falhas}</span>
-          <span className={`val${d.seteDias.falhas ? ' falha' : ''}`}>{d.seteDias.falhas}</span>
+          <div role="row">
+            <span className="cab" role="columnheader"><span className="so-leitor">Tipo</span></span>
+            <span className="cab val" role="columnheader" style={{ fontSize: 'var(--t-1)' }}>Hoje</span>
+            <span className="cab val" role="columnheader" style={{ fontSize: 'var(--t-1)' }}>7 dias</span>
+          </div>
+          <div role="row"><span role="rowheader">Pedidos</span><span className="val" role="cell">{d.hoje.pedidos}</span><span className="val" role="cell">{d.seteDias.pedidos}</span></div>
+          <div role="row"><span role="rowheader">Enviados</span><span className="val" role="cell">{d.hoje.enviados}</span><span className="val" role="cell">{d.seteDias.enviados}</span></div>
+          <div role="row">
+            <span role="rowheader">Falhas</span>
+            <span className={`val${d.hoje.falhas ? ' falha' : ''}`} role="cell">{d.hoje.falhas}</span>
+            <span className={`val${d.seteDias.falhas ? ' falha' : ''}`} role="cell">{d.seteDias.falhas}</span>
+          </div>
         </div>
       </section>
 

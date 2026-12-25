@@ -124,8 +124,10 @@ button.faixa:hover { filter: brightness(0.98); }
 .secao { margin-top: var(--e6); }
 .secao > h2 { font-size: var(--t1); font-weight: 650; margin: 0 0 var(--e3); letter-spacing: -0.01em; }
 .numeros { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0; background: var(--papel); border-radius: var(--raio); overflow: hidden; }
-.numeros > * { padding: var(--e3) var(--e4); border-bottom: 1px solid var(--linha); }
-.numeros > :nth-last-child(-n + 3) { border-bottom: 0; }
+.numeros [role='row'] { display: contents; }
+.numeros [role='row'] > * { padding: var(--e3) var(--e4); border-bottom: 1px solid var(--linha); }
+.numeros [role='row']:last-child > * { border-bottom: 0; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .numeros .cab { font-size: var(--t-1); color: var(--rio-suave); font-weight: 500; }
 .numeros .val { text-align: right; font-size: var(--t1); font-weight: 600; }
 .numeros .val.falha { color: var(--falha); }

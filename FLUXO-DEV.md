@@ -31,7 +31,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 19 design-everyday-things (nota final)
 ## Fase 7 — Pré-publicação
 - [x] 20 security-review
-- [ ] 21 impeccable audit
+- [x] 21 impeccable audit
 - [ ] 22 agent-browser (ponta a ponta)
 - [ ] 23 impeccable polish → publicar
 ## Fase 8 — Manutenção
@@ -59,3 +59,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 18 — resposta no toque (fundo/opacidade instantâneos em itens, abas, filtros, voltar, faixa; touch-action sem atraso), aviso sai pelo mesmo caminho por onde entra, movimento reduzido vira só esmaecer, abas sólidas com transparência reduzida/contraste alto.
 - 2026-12-25 — etapa 19 — nota 9/10 (docs/NOTA-INTUITIVIDADE.md); faixa agora diz 'N falhas para reenviar', alinhada à tabela.
 - 2026-12-25 — etapa 20 — revisão manual (skill exige rodar dentro do repo): sem falhas graves; CSP + HSTS adicionados; riscos aceitos em docs/SEGURANCA.md.
+- 2026-12-25 — etapa 21 — auditoria 19/20 (docs/AUDITORIA.md); axe 0 problemas em 7 telas após corrigir a tabela de Números.
