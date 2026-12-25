@@ -5,12 +5,17 @@ export interface Meta {
   renovarToken(token: string): Promise<{ token: string; validoPorSegundos: number }>
 }
 
-/** Erro já traduzido pelo adapter: motivo em português; definitivo = não adianta tentar de novo. */
+/**
+ * Erro já traduzido pelo adapter: motivo em português; definitivo = não adianta tentar de novo.
+ * tipo 'limite': a Meta limitou a conta (pausar a fila); 'ja_respondido': o Comentário já tem Resposta privada.
+ */
 export class ErroMeta extends Error {
   readonly definitivo: boolean
-  constructor(motivo: string, definitivo: boolean) {
+  readonly tipo: 'limite' | 'ja_respondido' | null
+  constructor(motivo: string, definitivo: boolean, tipo: 'limite' | 'ja_respondido' | null = null) {
     super(motivo)
     this.definitivo = definitivo
+    this.tipo = tipo
   }
 }
 

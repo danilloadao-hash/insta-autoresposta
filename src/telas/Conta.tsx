@@ -7,6 +7,7 @@ import { Falha } from './Inicio.tsx'
 function textoToken(t: EstadoToken) {
   if (t.situacao === 'sem_token') return 'Nenhuma conta conectada.'
   if (t.situacao === 'vencido') return 'Token vencido. Gere um novo na Meta e cole abaixo.'
+  if (!t.confirmada) return 'Conectado. A Meta só informa a validade real depois de 24 h; o app confirma sozinho.'
   const validade = `Vale até ${dataHora(t.expiraEm)} (${plural(t.diasRestantes, 'dia', 'dias')}).`
   return t.situacao === 'erro' ? `${validade} A última renovação falhou: ${t.erro}` : `${validade} Renova sozinho quando faltar menos de 30 dias.`
 }

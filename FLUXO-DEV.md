@@ -21,7 +21,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 11 impeccable document — 2026-12-25, DESIGN.md "Correnteza"
 ## Fase 5 — Qualidade (por funcionalidade)
 - [x] 12 simplify — 2026-12-25, 4 revisões; ~15 correções, 95 testes
-- [ ] 13 code-review + commit/push
+- [x] 13 code-review + commit/push — 2026-12-25, high: 10 achados corrigidos, 110 testes
 ## Fase 6 — Fechamento da interface
 - [ ] 14 agent-browser (antes)
 - [ ] 15 impeccable critique
@@ -51,3 +51,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 10 — painel (Entrar, Início, Pedidos, Regras, Conta) + server/index.ts; 87 testes. Achado no teste real: hora da Meta em segundos descartava comentário do mesmo segundo da ligação → corrigido
 - 2026-12-25 — etapa 11 — DESIGN.md com tokens e regras de uso
 - 2026-12-25 — etapa 12 — utilitários compartilhados (tempo, estado, motivoDe, limites), módulo saude com testes, token.renovar, invariantes de Regra no módulo, hora em segundos na gravação
+- 2026-12-25 — etapa 13 — corrigidos: paginação com empate, alertas de falha travados, alerta de token a cada hora, fila sem proteção a erro, recebimento não atômico, validade do token suposta, 'já respondido' após timeout, limite da Meta queimando tentativas, caminho de arquivo, bloqueio de login global. A confirmar no teste real: texto do erro 'já respondido' da Meta

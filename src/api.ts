@@ -41,10 +41,11 @@ export interface Item {
 }
 export interface Detalhe extends Item {
   mensagem: string | null; respostaPublica: string | null; enviadoEm: number | null; proximaTentativaEm: number | null
+  podeReenviar: boolean
 }
 export type EstadoToken =
   | { situacao: 'sem_token' }
-  | { situacao: 'ok' | 'erro' | 'vencido'; diasRestantes: number; expiraEm: number; renovadoEm: number; erro: string | null }
+  | { situacao: 'ok' | 'erro' | 'vencido'; diasRestantes: number; expiraEm: number; renovadoEm: number; erro: string | null; confirmada: boolean }
 export interface Numeros { pedidos: number; enviados: number; falhas: number }
 export interface Inicio {
   falhasPendentes: number; naFila: number; hoje: Numeros; seteDias: Numeros; ultimos: Item[]

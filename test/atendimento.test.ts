@@ -144,19 +144,35 @@ describe('atendimento: falhas e novas tentativas (ADR 0006)', () => {
 describe('atendimento: Alerta e Reenvio', () => {
   const definitivo = () => new ErroMeta('A pessoa bloqueou mensagens', true)
 
-  it('avisa no Telegram quando surgem falhas, sem repetir enquanto houver falhas pendentes', async () => {
+  it('várias falhas na mesma hora geram um aviso só', async () => {
     const { atendimento, meta, alertas, regra } = cenario()
     regra()
     meta.falhasPrivada = [definitivo(), definitivo()]
     atendimento.receber(evento('fluxo', { autorId: 'p1' }), 0)
     await atendimento.processarFila(0)
-    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 0)
-    await atendimento.processarFila(0)
+    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 10 * MIN)
+    await atendimento.processarFila(10 * MIN)
     expect(alertas.enviados).toEqual(['1 envio falhou. Abra o painel para ver o motivo e reenviar.'])
   })
 
-  it('reenviar volta o Pedido para a fila; resolvidas as falhas, uma nova falha avisa de novo', async () => {
+  it('falha nova depois de 1 h avisa de novo, mesmo com falha antiga pendente', async () => {
     const { atendimento, meta, alertas, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [definitivo(), definitivo(), definitivo()]
+    atendimento.receber(evento('fluxo', { autorId: 'p1' }), 0)
+    await atendimento.processarFila(0)
+    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 10 * MIN)
+    await atendimento.processarFila(10 * MIN)
+    atendimento.receber(evento('fluxo', { autorId: 'p3' }), 70 * MIN)
+    await atendimento.processarFila(70 * MIN)
+    expect(alertas.enviados).toEqual([
+      '1 envio falhou. Abra o painel para ver o motivo e reenviar.',
+      '2 envios falharam. Abra o painel para ver o motivo e reenviar.',
+    ])
+  })
+
+  it('reenviar volta o Pedido para a fila e ele é enviado', async () => {
+    const { atendimento, meta, regra } = cenario()
     regra()
     meta.falhasPrivada = [definitivo()]
     atendimento.receber(evento('fluxo', { autorId: 'p1' }), 0)
@@ -165,11 +181,17 @@ describe('atendimento: Alerta e Reenvio', () => {
     expect(atendimento.reenviar(id, 10)).toBe(true)
     await atendimento.processarFila(10)
     expect(atendimento.pedidos()[0]).toMatchObject({ status: 'enviado', motivo: null })
+  })
 
-    meta.falhasPrivada = [definitivo()]
-    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 20)
-    await atendimento.processarFila(20)
-    expect(alertas.enviados).toHaveLength(2)
+  it('falha fora da janela de 7 dias não pode ser reenviada', async () => {
+    const { atendimento, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo', { criadoEm: 0 }), 0)
+    await atendimento.processarFila(7 * DIA + 1)
+    const id = atendimento.pedidos()[0].id
+    expect(atendimento.podeReenviar(id, 7 * DIA + 2)).toBe(false)
+    expect(atendimento.reenviar(id, 7 * DIA + 2)).toBe(false)
+    expect(atendimento.reenviarFalhas(7 * DIA + 2)).toBe(0)
   })
 
   it('só reenvia Pedido que falhou', async () => {
@@ -200,5 +222,57 @@ describe('atendimento: concorrência', () => {
     atendimento.receber(evento('fluxo'), 0)
     await Promise.all([atendimento.processarFila(0), atendimento.processarFila(0)])
     expect(meta.privadas).toHaveLength(1)
+  })
+})
+
+describe('atendimento: robustez', () => {
+  it('erro inesperado num Pedido não derruba a rodada nem os demais', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo', { autorId: 'p1' }), 0)
+    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 0)
+    let primeira = true
+    const original = meta.respostaPrivada.bind(meta)
+    meta.respostaPrivada = async (c, t) => {
+      if (primeira) { primeira = false; throw new TypeError('quebrou') }
+      return original(c, t)
+    }
+    await expect(atendimento.processarFila(0)).resolves.toBeUndefined()
+    expect(meta.privadas).toHaveLength(1)
+  })
+
+  it('se gravar o Pedido falhar, o Comentário não fica marcado como já recebido', () => {
+    const { atendimento, banco, regra } = cenario()
+    regra()
+    banco.exec(`CREATE TRIGGER quebra BEFORE INSERT ON pedidos BEGIN SELECT RAISE(ABORT, 'disco cheio'); END`)
+    const e = evento('fluxo')
+    expect(() => atendimento.receber(e, 0)).toThrow()
+    banco.exec('DROP TRIGGER quebra')
+    expect(atendimento.receber(e, 1)).toEqual({ resultado: 'pedido' })
+  })
+
+  it('"já respondido" na nova tentativa conta como entregue (a 1ª chamada chegou, mas deu timeout)', async () => {
+    const { atendimento, meta, alertas, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [new ErroMeta('Instagram fora do ar', false), new ErroMeta('Comentário já respondido', true, 'ja_respondido')]
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    await atendimento.processarFila(MIN)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'enviado' })
+    expect(alertas.enviados).toEqual([])
+  })
+
+  it('limite da Meta pausa a fila por 1 h sem gastar tentativas', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    for (const autorId of ['p1', 'p2', 'p3']) atendimento.receber(evento('fluxo', { autorId }), 0)
+    meta.falhasPrivada = [new ErroMeta('A Meta limitou o número de envios; tentaremos de novo', false, 'limite')]
+    await atendimento.processarFila(0)
+    expect(meta.privadas).toHaveLength(0) // parou no primeiro limite
+    expect(atendimento.pedidos().map((p) => [p.status, p.tentativas])).toEqual([['na_fila', 0], ['na_fila', 0], ['na_fila', 0]])
+    await atendimento.processarFila(59 * MIN)
+    expect(meta.privadas).toHaveLength(0)
+    await atendimento.processarFila(60 * MIN)
+    expect(meta.privadas).toHaveLength(3)
   })
 })

@@ -43,3 +43,16 @@ describe('acesso do Administrador', () => {
     expect(a.entrar('', 0)).toEqual({ ok: false, erro: 'Painel sem senha configurada no servidor' })
   })
 })
+
+describe('acesso: bloqueio por cliente', () => {
+  it('erros de outro cliente não bloqueiam o Administrador', () => {
+    const a = cenario()
+    for (let i = 0; i < 5; i++) a.entrar('errada', 0, 'atacante')
+    expect(a.entrar('senha-certa', 0, 'atacante').ok).toBe(false)
+    expect(a.entrar('senha-certa', 0, 'admin').ok).toBe(true)
+  })
+  it('hash configurado com formato errado dá erro claro, sem quebrar', () => {
+    const a = criarAcesso(abrirBanco(':memory:'), 'abc:123')
+    expect(a.entrar('x', 0)).toEqual({ ok: false, erro: 'Senha incorreta' })
+  })
+})

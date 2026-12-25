@@ -4,7 +4,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { abrirBanco, gravarEstado, lerEstado } from './banco.ts'
 import { criarAtendimento } from './atendimento.ts'
 import { verificarAssinatura } from './assinatura.ts'
@@ -78,6 +78,16 @@ function cookie(req: IncomingMessage, nome: string) {
   return undefined
 }
 
+/** IP do cliente: o Caddy (único que alcança 127.0.0.1) acrescenta o IP real ao fim do X-Forwarded-For. */
+const cliente = (req: IncomingMessage) =>
+  String(req.headers['x-forwarded-for'] ?? '').split(',').pop()?.trim() || req.socket.remoteAddress || ''
+
+/** Detalhe para o painel, dizendo se o Reenvio ainda é possível. */
+const detalhe = (tipo: 'pedido' | 'sem_envio', id: number, agora: number) => {
+  const d = painel.detalhe(tipo, id)
+  return d && { ...d, podeReenviar: tipo === 'pedido' && atendimento.podeReenviar(id, agora) }
+}
+
 const COOKIE = 'sessao'
 const atributosCookie = `Path=/; HttpOnly; SameSite=Strict${PRODUCAO ? '; Secure' : ''}`
 
@@ -86,9 +96,18 @@ const TIPOS: Record<string, string> = {
   '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
 }
 
+/** Arquivo dentro de dist/, ou null (caminho malformado ou fora da pasta). */
+function arquivoDoPainel(caminhoUrl: string): string | null {
+  let decodificado: string
+  try { decodificado = decodeURIComponent(caminhoUrl) } catch { return null }
+  const arquivo = resolve(DIST, '.' + decodificado)
+  const rel = relative(DIST, arquivo)
+  if (rel.startsWith('..') || isAbsolute(rel)) return null
+  return existsSync(arquivo) && !statSync(arquivo).isDirectory() ? arquivo : null
+}
+
 function servirArquivo(res: ServerResponse, caminhoUrl: string) {
-  let arquivo = normalize(join(DIST, decodeURIComponent(caminhoUrl)))
-  if (!arquivo.startsWith(DIST) || !existsSync(arquivo) || statSync(arquivo).isDirectory()) arquivo = join(DIST, 'index.html')
+  const arquivo = arquivoDoPainel(caminhoUrl) ?? join(DIST, 'index.html')
   if (!existsSync(arquivo)) return json(res, 404, { erro: 'Painel não compilado (rode npm run build)' })
   const imutavel = arquivo.includes(`${join(DIST, 'assets')}`)
   res.writeHead(200, {
@@ -135,10 +154,14 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
     let payload: unknown = null
     try { payload = JSON.parse(corpo.toString('utf8')) } catch { /* ignorado */ }
     saude.registrarEvento(agora)
-    for (const e of lerEventos(payload)) atendimento.receber(e, agora)
-    res.writeHead(200)
+    // cada evento é atômico; se algum falhar, responde 500 e a Meta reenvia (os já gravados viram "duplicado")
+    let falhou = false
+    for (const e of lerEventos(payload)) {
+      try { atendimento.receber(e, agora) } catch (erro) { falhou = true; console.error('[webhook] evento', e.id, erro) }
+    }
+    res.writeHead(falhou ? 500 : 200)
     res.end()
-    void atendimento.processarFila(agora) // envia já, sem esperar o próximo ciclo
+    void atendimento.processarFila(agora).catch(console.error) // envia já, sem esperar o próximo ciclo
     return
   }
 
@@ -151,7 +174,7 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
   }
 
   if (rota === 'POST /api/entrar') {
-    const r = acesso.entrar(String((await corpoJson()).senha ?? ''), agora)
+    const r = acesso.entrar(String((await corpoJson()).senha ?? ''), agora, cliente(req))
     if (!r.ok) return json(res, 401, { erro: r.erro })
     return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=${r.sessao}; Max-Age=${r.maxAgeSeg}; ${atributosCookie}` })
   }
@@ -173,19 +196,22 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
   }
   if (rota === 'GET /api/pedidos') {
     const filtro = url.searchParams.get('filtro') === 'falhas' ? 'falhas' : 'todos'
-    const antes = Number(url.searchParams.get('antes')) || undefined
+    const [criadoEm, tipo, id] = (url.searchParams.get('antes') ?? '').split(',')
+    const antes = criadoEm && id && (tipo === 'pedido' || tipo === 'sem_envio') ? { criadoEm: Number(criadoEm), tipo, id: Number(id) } as const : undefined
     return json(res, 200, painel.lista(filtro, TAMANHO_PAGINA, antes))
   }
   let m = /^GET \/api\/(pedido|sem_envio)\/(\d+)$/.exec(rota)
   if (m) {
-    const d = painel.detalhe(m[1] as 'pedido' | 'sem_envio', Number(m[2]))
+    const d = detalhe(m[1] as 'pedido' | 'sem_envio', Number(m[2]), agora)
     return d ? json(res, 200, d) : json(res, 404, { erro: 'Não encontrado (pode ter sido apagado após 90 dias)' })
   }
   m = /^POST \/api\/pedido\/(\d+)\/reenviar$/.exec(rota)
   if (m) {
     const ok = atendimento.reenviar(Number(m[1]), agora)
     if (ok) await atendimento.processarFila(agora)
-    return ok ? json(res, 200, painel.detalhe('pedido', Number(m[1]))) : json(res, 409, { erro: 'Só dá para reenviar um envio que falhou' })
+    return ok
+      ? json(res, 200, detalhe('pedido', Number(m[1]), Date.now()))
+      : json(res, 409, { erro: 'Só dá para reenviar um envio que falhou há menos de 7 dias' })
   }
   if (rota === 'POST /api/reenviar-falhas') {
     const n = atendimento.reenviarFalhas(agora)
@@ -232,8 +258,7 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
     try {
       const quem = await graph.quemSou(novo)
       gravarEstado(banco, 'conta', quem)
-      token.salvar(novo, 60 * 24 * 3600, agora)
-      await token.garantir(agora)
+      await token.conectar(novo, agora)
       return json(res, 200, { conta: quem, token: token.estado(agora) })
     } catch (e) {
       return json(res, 422, { erro: motivoDe(e, 'Não consegui validar o token') })
@@ -267,7 +292,7 @@ const servidor = createServer((req, res) => {
 })
 
 // ── agendador: os módulos só recebem "agora" ──
-setInterval(() => void atendimento.processarFila(Date.now()), 15_000)
+setInterval(() => void atendimento.processarFila(Date.now()).catch(console.error), 15_000)
 async function tarefasDiarias() {
   const agora = Date.now()
   await token.garantir(agora)

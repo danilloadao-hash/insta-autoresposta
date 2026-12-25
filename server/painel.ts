@@ -1,9 +1,12 @@
 /** Consultas só de leitura para o painel. Nenhuma regra de negócio aqui. */
 import type { Banco } from './banco.ts'
 import { DIA, HORA } from '../shared/tempo.ts'
+import { JANELA_RESPOSTA_PRIVADA } from './atendimento.ts'
 
 const FUSO = -3 * HORA // America/Sao_Paulo (sem horário de verão)
 export const inicioDoDia = (agora: number) => agora - ((((agora + FUSO) % DIA) + DIA) % DIA)
+
+export interface Cursor { criadoEm: number; tipo: 'pedido' | 'sem_envio'; id: number }
 
 export interface ItemLista {
   tipo: 'pedido' | 'sem_envio'
@@ -35,17 +38,24 @@ export function criarPainel(banco: Banco) {
       .get(desde) as { pedidos: number; enviados: number; falhas: number }
   }
 
-  function lista(filtro: 'todos' | 'falhas', limite: number, antesDe?: number): ItemLista[] {
-    const onde = [filtro === 'falhas' ? `status = 'falhou'` : '1', antesDe ? 'criadoEm < ?' : '1'].join(' AND ')
-    const args = antesDe ? [antesDe, limite] : [limite]
-    return banco.prepare(`SELECT * FROM (${SQL_LISTA}) WHERE ${onde} ORDER BY criadoEm DESC, id DESC LIMIT ?`)
-      .all(...args) as unknown as ItemLista[]
+  /** Ordem estável (criadoEm, tipo, id) decrescente; o cursor é o último item da página anterior. */
+  function lista(filtro: 'todos' | 'falhas', limite: number, antes?: Cursor): ItemLista[] {
+    const filtros = [filtro === 'falhas' ? `status = 'falhou'` : '1']
+    const args: (number | string)[] = []
+    if (antes) {
+      filtros.push('(criadoEm < ? OR (criadoEm = ? AND (tipo < ? OR (tipo = ? AND id < ?))))')
+      args.push(antes.criadoEm, antes.criadoEm, antes.tipo, antes.tipo, antes.id)
+    }
+    return banco.prepare(`SELECT * FROM (${SQL_LISTA}) WHERE ${filtros.join(' AND ')}
+                          ORDER BY criadoEm DESC, tipo DESC, id DESC LIMIT ?`)
+      .all(...args, limite) as unknown as ItemLista[]
   }
 
   function inicio(agora: number) {
     const pendentes = banco
-      .prepare(`SELECT coalesce(sum(status = 'falhou'), 0) AS falhasPendentes, coalesce(sum(status = 'na_fila'), 0) AS naFila FROM pedidos`)
-      .get() as { falhasPendentes: number; naFila: number }
+      .prepare(`SELECT coalesce(sum(status = 'falhou' AND ? - comentado_em <= ?), 0) AS falhasPendentes,
+                       coalesce(sum(status = 'na_fila'), 0) AS naFila FROM pedidos`)
+      .get(agora, JANELA_RESPOSTA_PRIVADA) as { falhasPendentes: number; naFila: number }
     return {
       ...pendentes,
       hoje: numeros(inicioDoDia(agora)),

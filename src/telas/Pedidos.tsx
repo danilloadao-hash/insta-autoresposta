@@ -43,8 +43,8 @@ export function Pedidos({ nav, filtroInicial }: { nav: Nav; filtroInicial: 'todo
   const [erro, setErro] = useState('')
   const [carregandoMais, setCarregandoMais] = useState(false)
 
-  const buscar = (antes?: number) =>
-    api<Item[]>(`/pedidos?filtro=${filtro}${antes ? `&antes=${antes}` : ''}`)
+  const buscar = (antes?: Item) =>
+    api<Item[]>(`/pedidos?filtro=${filtro}${antes ? `&antes=${antes.criadoEm},${antes.tipo},${antes.id}` : ''}`)
 
   const carregar = () => {
     setItens(null)
@@ -58,7 +58,7 @@ export function Pedidos({ nav, filtroInicial }: { nav: Nav; filtroInicial: 'todo
     if (!itens?.length) return
     setCarregandoMais(true)
     try {
-      const l = await buscar(itens[itens.length - 1].criadoEm)
+      const l = await buscar(itens[itens.length - 1])
       setItens([...itens, ...l])
       setFim(l.length < TAMANHO_PAGINA)
     } catch (e) {
@@ -141,7 +141,7 @@ export function DetalheItem({ nav, tipo, id }: { nav: Nav; tipo: 'pedido' | 'sem
             {d.mensagem && (<><dt>Mensagem do direct</dt><dd>{d.mensagem}</dd></>)}
             {d.status === 'enviado' && (<><dt>Resposta pública</dt><dd>{d.respostaPublica ?? 'Não publicada (o comentário pode ter sido apagado).'}</dd></>)}
           </dl>
-          {d.status === 'falhou' && (
+          {d.podeReenviar && (
             <div className="botoes">
               <button className="botao largo" onClick={reenviar} disabled={reenviando}>{reenviando ? 'Enviando…' : 'Reenviar'}</button>
             </div>

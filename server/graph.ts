@@ -31,7 +31,10 @@ export function lerEventos(payload: unknown): EventoComentario[] {
 export function traduzirErroGraph(status: number, corpo: unknown): ErroMeta {
   const e = obj(obj(corpo)?.error)
   const code = typeof e?.code === 'number' ? e.code : null
-  if (code !== null && [4, 17, 32, 613].includes(code)) return new ErroMeta('A Meta limitou o número de envios; tentaremos de novo', false)
+  if (code !== null && [4, 17, 32, 613].includes(code)) return new ErroMeta('A Meta limitou o número de envios; tentaremos de novo', false, 'limite')
+  // texto confirmado só em teste real; a Meta não documenta um código próprio para isso
+  if (/already (been )?(replied|responded)/i.test(str(e?.message) ?? ''))
+    return new ErroMeta('Este comentário já recebeu resposta no direct', true, 'ja_respondido')
   if (code === 190) return new ErroMeta('Token do Instagram inválido ou vencido; reconecte a conta no painel', true)
   if (code === 551) return new ErroMeta('Esta pessoa não pode receber mensagens agora', true)
   if (status >= 500 || status === 0) return new ErroMeta('Instagram fora do ar; tentaremos de novo', false)

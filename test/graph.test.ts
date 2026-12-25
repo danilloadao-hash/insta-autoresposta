@@ -49,3 +49,13 @@ describe('traduzirErroGraph', () => {
     })
   })
 })
+
+describe('traduzirErroGraph: tipos especiais', () => {
+  it('limite de chamadas vem marcado como "limite"', () => {
+    expect(traduzirErroGraph(400, { error: { code: 613, message: 'x' } }).tipo).toBe('limite')
+  })
+  it('comentário já respondido vem marcado como "ja_respondido"', () => {
+    const e = traduzirErroGraph(400, { error: { code: 10, message: 'This comment has already been replied to privately' } })
+    expect(e).toMatchObject({ tipo: 'ja_respondido', definitivo: true })
+  })
+})

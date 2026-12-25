@@ -78,3 +78,32 @@ describe('token: renovar agora (botão do painel)', () => {
     expect(await cenario().token.renovar(0)).toEqual({ ok: false, erro: 'Conecte a conta primeiro' })
   })
 })
+
+describe('token: alerta e conexão', () => {
+  it('renovação falhando avisa no máximo uma vez por dia', async () => {
+    const { meta, alertas, token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    meta.falhaRenovacao = new ErroMeta('Token revogado na Meta', true)
+    for (let h = 0; h < 30; h++) await token.garantir(31 * DIA + h * 3600_000)
+    expect(alertas.enviados).toHaveLength(2) // hora 0 e hora 24
+  })
+
+  it('ao conectar, renova na hora para saber a validade real', async () => {
+    const { meta, token } = cenario()
+    await token.conectar('novo', 0)
+    expect(meta.renovacoes).toEqual(['novo'])
+    expect(token.estado(0)).toMatchObject({ situacao: 'ok', confirmada: true, diasRestantes: 60 })
+  })
+
+  it('se a Meta não deixar renovar ainda, a validade fica a confirmar e o app tenta sozinho depois', async () => {
+    const { meta, alertas, token } = cenario()
+    meta.falhaRenovacao = new ErroMeta('Token muito novo para renovar', true)
+    await token.conectar('novo', 0)
+    expect(token.estado(0)).toMatchObject({ situacao: 'ok', confirmada: false, erro: null })
+    await token.garantir(3600_000) // ainda recusa: sem alerta
+    expect(alertas.enviados).toEqual([])
+    meta.falhaRenovacao = null
+    await token.garantir(DIA + 3600_000)
+    expect(token.estado(DIA + 3600_000)).toMatchObject({ confirmada: true })
+  })
+})
