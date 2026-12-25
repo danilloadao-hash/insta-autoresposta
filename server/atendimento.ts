@@ -120,7 +120,7 @@ export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
   /** Um Pedido da fila. 'pausar' = a Meta limitou a conta: a rodada para e tudo espera 1 h. */
   async function enviar(p: Vencido, agora: number): Promise<'ok' | 'pausar'> {
     if (agora - p.comentado_em > JANELA_RESPOSTA_PRIVADA) {
-      falhar(p.id, p.tentativas, MOTIVO_JANELA)
+      falhar(p.id, p.tentativas, MOTIVO_JANELA, 'janela')
       return 'ok'
     }
     const regra = obterRegra(banco, p.regra_id)
@@ -142,7 +142,7 @@ export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
       // a tentativa anterior deu timeout mas chegou: a Meta recusa a segunda resposta
       if (!(tipo === 'ja_respondido' && p.tentativas > 0)) {
         const espera = ESPERAS[tentativa - 1]
-        if (definitivo || espera === undefined) falhar(p.id, tentativa, motivo)
+        if (definitivo || espera === undefined) falhar(p.id, tentativa, motivo, tipo === 'pessoa' || tipo === 'token' ? tipo : null)
         else
           banco.prepare('UPDATE pedidos SET tentativas = ?, motivo = ?, proxima_tentativa_em = ? WHERE id = ?')
             .run(tentativa, motivo, agora + espera, p.id)
@@ -162,9 +162,10 @@ export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
     return 'ok'
   }
 
-  function falhar(id: number, tentativas: number, motivo: string) {
-    banco.prepare(`UPDATE pedidos SET status = 'falhou', tentativas = ?, motivo = ?, proxima_tentativa_em = NULL WHERE id = ?`)
-      .run(tentativas, motivo, id)
+  /** tipoFalha: 'pessoa' e 'janela' não têm reenvio; 'token' e null (temporária esgotada) têm, dentro da janela. */
+  function falhar(id: number, tentativas: number, motivo: string, tipoFalha: 'pessoa' | 'token' | 'janela' | null = null) {
+    banco.prepare(`UPDATE pedidos SET status = 'falhou', tentativas = ?, motivo = ?, tipo_falha = ?, proxima_tentativa_em = NULL WHERE id = ?`)
+      .run(tentativas, motivo, tipoFalha, id)
   }
 
   /**
@@ -183,13 +184,32 @@ export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
     ).catch(() => {})
   }
 
-  /** Volta Pedidos que falharam para a fila, do zero, se ainda estiverem na janela de 7 dias. Devolve quantos voltaram. */
-  const REABRIR = `UPDATE pedidos SET status = 'na_fila', tentativas = 0, motivo = NULL, proxima_tentativa_em = ?1
-                   WHERE status = 'falhou' AND ?1 - comentado_em <= ${JANELA_RESPOSTA_PRIVADA}`
+  /** Falhou, ainda na janela de 7 dias, e o motivo admite reenvio. `?1` = agora. */
+  const REENVIAVEL = `status = 'falhou' AND coalesce(tipo_falha, '') NOT IN ('pessoa', 'janela')
+                      AND ?1 - comentado_em <= ${JANELA_RESPOSTA_PRIVADA}`
+
+  /** Volta para a fila, do zero, os Pedidos que ainda podem ser reenviados. Devolve quantos voltaram. */
+  const REABRIR = `UPDATE pedidos SET status = 'na_fila', tentativas = 0, motivo = NULL, tipo_falha = NULL, proxima_tentativa_em = ?1
+                   WHERE ${REENVIAVEL}`
   const reenviar = (pedidoId: number, agora: number) => banco.prepare(REABRIR + ' AND id = ?2').run(agora, pedidoId).changes > 0
   const reenviarFalhas = (agora: number) => Number(banco.prepare(REABRIR).run(agora).changes)
   const podeReenviar = (pedidoId: number, agora: number) =>
-    !!banco.prepare(`SELECT 1 FROM pedidos WHERE id = ? AND status = 'falhou' AND ? - comentado_em <= ${JANELA_RESPOSTA_PRIVADA}`).get(pedidoId, agora)
+    !!banco.prepare(`SELECT 1 FROM pedidos WHERE ${REENVIAVEL} AND id = ?2`).get(agora, pedidoId)
+
+  /** O que o Administrador pode fazer com um Pedido que falhou (texto pronto para a tela). */
+  function orientacao(pedidoId: number, agora: number): { texto: string; irPara: 'conta' | null } | null {
+    const p = banco.prepare('SELECT status, tipo_falha AS tipo, comentado_em AS em FROM pedidos WHERE id = ?')
+      .get(pedidoId) as { status: string; tipo: string | null; em: number } | undefined
+    if (p?.status !== 'falhou') return null
+    const prazo = new Date(p.em + JANELA_RESPOSTA_PRIVADA)
+      .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' })
+    if (p.tipo === 'janela' || agora - p.em > JANELA_RESPOSTA_PRIVADA)
+      return { texto: 'Passaram os 7 dias em que a Meta permite responder no direct. Não há como reenviar.', irPara: null }
+    if (p.tipo === 'pessoa')
+      return { texto: 'Reenviar não resolve: a pessoa bloqueou mensagens ou restringiu quem pode falar com ela.', irPara: null }
+    if (p.tipo === 'token') return { texto: `Reconecte a conta e depois reenvie. Dá para reenviar até ${prazo}`, irPara: 'conta' }
+    return { texto: `Dá para reenviar até ${prazo}`, irPara: null }
+  }
 
   /** rodízio: devolve a frase da vez e avança o ponteiro da Regra */
   function proximaFrase(regraId: number, frases: string[]): string {
@@ -214,5 +234,5 @@ export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
       .all() as unknown as Pedido[]
   }
 
-  return { receber, processarFila, reenviar, reenviarFalhas, podeReenviar, pedidos, semEnvio }
+  return { receber, processarFila, reenviar, reenviarFalhas, podeReenviar, orientacao, pedidos, semEnvio }
 }

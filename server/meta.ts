@@ -7,12 +7,15 @@ export interface Meta {
 
 /**
  * Erro já traduzido pelo adapter: motivo em português; definitivo = não adianta tentar de novo.
- * tipo 'limite': a Meta limitou a conta (pausar a fila); 'ja_respondido': o Comentário já tem Resposta privada.
+ * tipo 'limite': a Meta limitou a conta (pausar a fila); 'ja_respondido': o Comentário já tem Resposta privada;
+ * 'pessoa': a Pessoa não aceita mensagens (reenviar não resolve); 'token': credencial inválida (reconectar e reenviar).
  */
+export type TipoErroMeta = 'limite' | 'ja_respondido' | 'pessoa' | 'token'
+
 export class ErroMeta extends Error {
   readonly definitivo: boolean
-  readonly tipo: 'limite' | 'ja_respondido' | null
-  constructor(motivo: string, definitivo: boolean, tipo: 'limite' | 'ja_respondido' | null = null) {
+  readonly tipo: TipoErroMeta | null
+  constructor(motivo: string, definitivo: boolean, tipo: TipoErroMeta | null = null) {
     super(motivo)
     this.definitivo = definitivo
     this.tipo = tipo

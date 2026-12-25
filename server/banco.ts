@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS pedidos (
   tentativas INTEGER NOT NULL DEFAULT 0,
   proxima_tentativa_em INTEGER,
   motivo TEXT,
+  tipo_falha TEXT,                         -- 'pessoa' | 'token' | 'janela' | null (temporária esgotada)
   resposta_publica TEXT,                   -- texto publicado, ou null
   criado_em INTEGER NOT NULL,
   enviado_em INTEGER,

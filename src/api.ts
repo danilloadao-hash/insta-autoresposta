@@ -42,6 +42,7 @@ export interface Item {
 export interface Detalhe extends Item {
   mensagem: string | null; respostaPublica: string | null; enviadoEm: number | null; proximaTentativaEm: number | null
   podeReenviar: boolean
+  orientacao: { texto: string; irPara: 'conta' | null } | null
 }
 export type EstadoToken =
   | { situacao: 'sem_token' }

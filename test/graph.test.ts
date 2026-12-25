@@ -35,7 +35,7 @@ describe('traduzirErroGraph', () => {
     expect(traduzirErroGraph(400, erro(4))).toMatchObject({ definitivo: false, message: 'A Meta limitou o número de envios; tentaremos de novo' })
   })
   it('token inválido é definitivo e diz o que fazer', () => {
-    expect(traduzirErroGraph(400, erro(190))).toMatchObject({ definitivo: true, message: 'Token do Instagram inválido ou vencido; reconecte a conta no painel' })
+    expect(traduzirErroGraph(400, erro(190))).toMatchObject({ definitivo: true, message: 'Token do Instagram inválido ou vencido' })
   })
   it('pessoa indisponível é definitivo', () => {
     expect(traduzirErroGraph(400, erro(551))).toMatchObject({ definitivo: true, message: 'Esta pessoa não pode receber mensagens agora' })

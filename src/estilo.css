@@ -11,7 +11,7 @@
   --correnteza: #2a6b5f;
   --correnteza-forte: #1f5248;
   --sobre-correnteza: #ffffff;
-  --falha: #b3261e;
+  --falha: #9c1f17;
   --falha-fundo: #f9e3e0;
   --atencao: #8a5d0c;
   --atencao-fundo: #f6ead2;
@@ -116,7 +116,7 @@ a { color: var(--correnteza); text-underline-offset: 0.2em; }
 }
 button.faixa:hover { filter: brightness(0.98); }
 .faixa-frase { font-size: var(--t3); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; margin: 0; text-wrap: balance; }
-.faixa-detalhe { margin: var(--e2) 0 0; font-size: var(--t0); color: inherit; opacity: 0.85; max-width: 32ch; }
+.faixa-detalhe { margin: var(--e2) 0 0; font-size: var(--t0); color: inherit; max-width: 32ch; }
 .faixa[data-tom='falha'] { background: var(--falha-fundo); color: var(--falha); }
 .faixa[data-tom='atencao'] { background: var(--atencao-fundo); color: var(--atencao); }
 
@@ -158,7 +158,10 @@ button.faixa:hover { filter: brightness(0.98); }
 }
 .botao:hover { background: var(--correnteza-forte); }
 .botao:active { transform: scale(0.98); }
-.botao:disabled { opacity: 0.55; cursor: default; transform: none; }
+.botao:disabled { background: var(--nevoa); color: var(--rio-suave); box-shadow: inset 0 0 0 1px var(--rio-suave); cursor: default; transform: none; }
+.entrada::placeholder { color: var(--rio-suave); opacity: 1; }
+.orientacao { margin-bottom: var(--e4); }
+.orientacao p { margin: 0 0 var(--e3); max-width: 40ch; }
 .botao.secundario { background: transparent; color: var(--correnteza); box-shadow: inset 0 0 0 1.5px currentColor; }
 .botao.secundario:hover { background: var(--calmo-fundo); }
 .botao.perigo { background: var(--falha); color: var(--papel); }

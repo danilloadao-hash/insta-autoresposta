@@ -25,7 +25,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 ## Fase 6 — Fechamento da interface
 - [x] 14 agent-browser (antes) — 2026-12-25, 17 capturas + 7 observações em docs/capturas/antes
 - [x] 15 impeccable critique — 2026-12-25, 28/40; prioridades em docs/CRITICA.md
-- [ ] 16 impeccable clarify + harden
+- [x] 16 impeccable clarify + harden
 - [ ] 17 impeccable adapt
 - [ ] 18 apple-design
 - [ ] 19 design-everyday-things (nota final)
@@ -54,3 +54,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 13 — corrigidos: paginação com empate, alertas de falha travados, alerta de token a cada hora, fila sem proteção a erro, recebimento não atômico, validade do token suposta, 'já respondido' após timeout, limite da Meta queimando tentativas, caminho de arquivo, bloqueio de login global. A confirmar no teste real: texto do erro 'já respondido' da Meta
 - 2026-12-25 — etapa 14 — tour completo como usuário (celular, computador, escuro); observações em docs/capturas/antes/LEIA.md
 - 2026-12-25 — etapa 15 — crítica dupla (design + detector): 28/40; P1 falha sem próximo passo e erro de token sem caminho; contraste 4,2:1 no vermelho de falha
+- 2026-12-25 — etapa 16 — falhas com tipo (pessoa/token/janela) e orientação por pedido; Reenviar só quando adianta; Inicio com 'Ver falhas'; textos sem 'Toque para'; contraste da falha, placeholder e botão desabilitado. Ficam para a 17/18: foco no 1º campo inválido, textos da Conta (Telegram) e peso do teste ao vivo.

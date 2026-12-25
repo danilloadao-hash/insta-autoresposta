@@ -276,3 +276,51 @@ describe('atendimento: robustez', () => {
     expect(meta.privadas).toHaveLength(3)
   })
 })
+
+describe('atendimento: o que fazer com cada falha', () => {
+  it('falha permanente da pessoa não pode ser reenviada e diz por quê', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [new ErroMeta('Esta pessoa não pode receber mensagens agora', true, 'pessoa')]
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    const id = atendimento.pedidos()[0].id
+    expect(atendimento.podeReenviar(id, 10)).toBe(false)
+    expect(atendimento.reenviarFalhas(10)).toBe(0)
+    expect(atendimento.orientacao(id, 10)).toEqual({
+      texto: 'Reenviar não resolve: a pessoa bloqueou mensagens ou restringiu quem pode falar com ela.', irPara: null,
+    })
+  })
+
+  it('falha de token pode ser reenviada depois de reconectar, e aponta para a Conta', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [new ErroMeta('Token do Instagram inválido ou vencido', true, 'token')]
+    atendimento.receber(evento('fluxo', { criadoEm: 0 }), 0)
+    await atendimento.processarFila(0)
+    const id = atendimento.pedidos()[0].id
+    expect(atendimento.podeReenviar(id, 10)).toBe(true)
+    expect(atendimento.orientacao(id, 10)).toEqual({
+      texto: 'Reconecte a conta e depois reenvie. Dá para reenviar até 7 de jan.', irPara: 'conta',
+    })
+  })
+
+  it('falha temporária esgotada diz até quando dá para reenviar', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [new ErroMeta('x', false), new ErroMeta('x', false), new ErroMeta('x', false), new ErroMeta('Instagram fora do ar', false)]
+    atendimento.receber(evento('fluxo', { criadoEm: 0 }), 0)
+    for (const t of [0, MIN, 6 * MIN, 36 * MIN]) await atendimento.processarFila(t)
+    expect(atendimento.orientacao(atendimento.pedidos()[0].id, 40 * MIN)).toEqual({ texto: 'Dá para reenviar até 7 de jan.', irPara: null })
+  })
+
+  it('fora da janela, explica que a Meta não deixa mais', async () => {
+    const { atendimento, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo', { criadoEm: 0 }), 0)
+    await atendimento.processarFila(7 * DIA + 1)
+    expect(atendimento.orientacao(atendimento.pedidos()[0].id, 7 * DIA + 2)).toEqual({
+      texto: 'Passaram os 7 dias em que a Meta permite responder no direct. Não há como reenviar.', irPara: null,
+    })
+  })
+})

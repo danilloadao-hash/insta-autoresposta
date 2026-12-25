@@ -12,18 +12,18 @@ function estadoDe(d: DadosInicio, agora: number): Estado {
   if (!d.conta || d.token.situacao === 'sem_token')
     return { tom: 'atencao', frase: 'Conecte sua conta do Instagram.', detalhe: 'Sem isso, nenhum comentário é respondido.', destino: { nome: 'conta' } }
   if (d.token.situacao === 'vencido')
-    return { tom: 'falha', frase: 'O token venceu.', detalhe: 'Nada está sendo enviado. Toque para reconectar.', destino: { nome: 'conta' } }
+    return { tom: 'falha', frase: 'O token venceu.', detalhe: 'Nada está sendo enviado até você reconectar a conta.', destino: { nome: 'conta' } }
   if (d.falhasPendentes > 0)
     return {
       tom: 'falha',
       frase: `${plural(d.falhasPendentes, 'envio falhou', 'envios falharam')}.`,
-      detalhe: 'Toque para ver o motivo de cada um.',
+      detalhe: 'Cada falha diz o motivo e se ainda dá para reenviar.',
       destino: { nome: 'pedidos', filtro: 'falhas' },
     }
   if (d.token.situacao === 'erro')
-    return { tom: 'atencao', frase: 'Não consegui renovar o token.', detalhe: `Vence em ${plural(d.token.diasRestantes, 'dia', 'dias')}. Toque para tentar de novo.`, destino: { nome: 'conta' } }
+    return { tom: 'atencao', frase: 'Não consegui renovar o token.', detalhe: `Vence em ${plural(d.token.diasRestantes, 'dia', 'dias')}. Tente renovar na Conta.`, destino: { nome: 'conta' } }
   if (d.token.diasRestantes <= 7)
-    return { tom: 'atencao', frase: `O token vence em ${plural(d.token.diasRestantes, 'dia', 'dias')}.`, detalhe: 'Toque para renovar agora.', destino: { nome: 'conta' } }
+    return { tom: 'atencao', frase: `O token vence em ${plural(d.token.diasRestantes, 'dia', 'dias')}.`, detalhe: 'Renove na Conta para não parar de responder.', destino: { nome: 'conta' } }
   if (!d.temRegra)
     return { tom: 'atencao', frase: 'Crie sua primeira Regra.', detalhe: 'Escolha a palavra e a mensagem do direct.', destino: { nome: 'regra', id: 'nova' } }
   if (d.ultimoEvento && agora - d.ultimoEvento > 24 * HORA)
@@ -92,9 +92,12 @@ export function Inicio({ nav }: { nav: Nav }) {
               <button className="botao secundario" onClick={() => setConfirmando(false)} disabled={reenviando}>Cancelar</button>
             </>
           ) : (
-            <button className="botao secundario" onClick={() => setConfirmando(true)}>
-              Reenviar {plural(d.falhasPendentes, 'falha', 'falhas')}
-            </button>
+            <>
+              <button className="botao" onClick={() => nav.ir({ nome: 'pedidos', filtro: 'falhas' })}>Ver falhas</button>
+              <button className="botao secundario" onClick={() => setConfirmando(true)}>
+                Reenviar {plural(d.falhasPendentes, 'falha', 'falhas')}
+              </button>
+            </>
           )}
         </div>
       )}

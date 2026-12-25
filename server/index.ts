@@ -85,7 +85,8 @@ const cliente = (req: IncomingMessage) =>
 /** Detalhe para o painel, dizendo se o Reenvio ainda é possível. */
 const detalhe = (tipo: 'pedido' | 'sem_envio', id: number, agora: number) => {
   const d = painel.detalhe(tipo, id)
-  return d && { ...d, podeReenviar: tipo === 'pedido' && atendimento.podeReenviar(id, agora) }
+  return d && { ...d, podeReenviar: tipo === 'pedido' && atendimento.podeReenviar(id, agora),
+    orientacao: tipo === 'pedido' ? atendimento.orientacao(id, agora) : null }
 }
 
 const COOKIE = 'sessao'

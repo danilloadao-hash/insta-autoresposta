@@ -53,7 +53,7 @@ export function criarPainel(banco: Banco) {
 
   function inicio(agora: number) {
     const pendentes = banco
-      .prepare(`SELECT coalesce(sum(status = 'falhou' AND ? - comentado_em <= ?), 0) AS falhasPendentes,
+      .prepare(`SELECT coalesce(sum(status = 'falhou' AND coalesce(tipo_falha, '') NOT IN ('pessoa', 'janela') AND ? - comentado_em <= ?), 0) AS falhasPendentes,
                        coalesce(sum(status = 'na_fila'), 0) AS naFila FROM pedidos`)
       .get(agora, JANELA_RESPOSTA_PRIVADA) as { falhasPendentes: number; naFila: number }
     return {

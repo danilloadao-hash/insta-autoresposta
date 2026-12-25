@@ -35,8 +35,8 @@ export function traduzirErroGraph(status: number, corpo: unknown): ErroMeta {
   // texto confirmado só em teste real; a Meta não documenta um código próprio para isso
   if (/already (been )?(replied|responded)/i.test(str(e?.message) ?? ''))
     return new ErroMeta('Este comentário já recebeu resposta no direct', true, 'ja_respondido')
-  if (code === 190) return new ErroMeta('Token do Instagram inválido ou vencido; reconecte a conta no painel', true)
-  if (code === 551) return new ErroMeta('Esta pessoa não pode receber mensagens agora', true)
+  if (code === 190) return new ErroMeta('Token do Instagram inválido ou vencido', true, 'token')
+  if (code === 551) return new ErroMeta('Esta pessoa não pode receber mensagens agora', true, 'pessoa')
   if (status >= 500 || status === 0) return new ErroMeta('Instagram fora do ar; tentaremos de novo', false)
   return new ErroMeta(`O Instagram recusou o envio (${str(e?.message) ?? 'erro ' + status})`, true)
 }
@@ -47,7 +47,7 @@ export interface Post { id: string; legenda: string; miniatura: string | null; l
 export function criarMetaGraph(contaId: () => string | null, token: () => string | null) {
   async function chamar(caminho: string, opcoes: { metodo?: 'GET' | 'POST'; corpo?: object; tokenUsado?: string } = {}) {
     const t = opcoes.tokenUsado ?? token()
-    if (!t) throw new ErroMeta('Conta do Instagram não conectada; conecte no painel', true)
+    if (!t) throw new ErroMeta('Conta do Instagram não conectada', true, 'token')
     let r: Response
     try {
       r = await fetch(caminho.startsWith('http') ? caminho : `${BASE}${caminho}`, {

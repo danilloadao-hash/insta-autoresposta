@@ -23,7 +23,7 @@ export function ListaItens({ itens, nav }: { itens: Item[]; nav: Nav }) {
     <ul className="lista">
       {itens.map((i) => (
         <li key={`${i.tipo}-${i.id}`}>
-          <button className="item" onClick={() => nav.ir({ nome: 'detalhe', tipo: i.tipo, id: i.id })}>
+          <button className="item" aria-label={`@${i.pessoaUsuario}, ${ROTULO[i.status]}, ${quando(i.criadoEm)}`} onClick={() => nav.ir({ nome: 'detalhe', tipo: i.tipo, id: i.id })}>
             <span className="item-quem">@{i.pessoaUsuario}</span>
             <Selo status={i.status} />
             <span className="item-texto">
@@ -130,6 +130,14 @@ export function DetalheItem({ nav, tipo, id }: { nav: Nav; tipo: 'pedido' | 'sem
             @{d.pessoaUsuario} <Selo status={d.status} />
           </h2>
           {d.motivo && <p className={d.status === 'sem_envio' ? 'aviso' : 'motivo'}>{d.motivo}</p>}
+          {d.orientacao && (
+            <div className="orientacao">
+              <p>{d.orientacao.texto}</p>
+              {d.orientacao.irPara === 'conta' && (
+                <button className="botao secundario" onClick={() => nav.ir({ nome: 'conta' })}>Ir para Conta</button>
+              )}
+            </div>
+          )}
           {d.status === 'na_fila' && d.proximaTentativaEm && (
             <p className="aviso">Nova tentativa {dataHora(d.proximaTentativaEm)} ({plural(d.tentativas, 'tentativa feita', 'tentativas feitas')}).</p>
           )}
