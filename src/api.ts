@@ -50,7 +50,7 @@ export type EstadoToken =
 export interface Numeros { pedidos: number; enviados: number; falhas: number }
 export interface Inicio {
   falhasPendentes: number; naFila: number; hoje: Numeros; seteDias: Numeros; ultimos: Item[]
-  token: EstadoToken; conta: { id: string; usuario: string } | null; temRegra: boolean; ultimoEvento: number | null
+  token: EstadoToken; conta: { id: string; usuario: string } | null; temRegra: boolean; temRegraLigada: boolean; ultimoEvento: number | null
 }
 export type Escopo = { tipo: 'todos' } | { tipo: 'post'; postId: string }
 export interface Regra {

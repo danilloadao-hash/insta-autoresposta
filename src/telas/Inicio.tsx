@@ -26,6 +26,8 @@ function estadoDe(d: DadosInicio, agora: number): Estado {
     return { tom: 'atencao', frase: `O token vence em ${plural(d.token.diasRestantes, 'dia', 'dias')}.`, detalhe: 'Renove na Conta para não parar de responder.', destino: { nome: 'conta' } }
   if (!d.temRegra)
     return { tom: 'atencao', frase: 'Crie sua primeira Regra.', detalhe: 'Escolha a palavra e a mensagem do direct.', destino: { nome: 'regra', id: 'nova' } }
+  if (!d.temRegraLigada)
+    return { tom: 'atencao', frase: 'Todas as Regras estão desligadas.', detalhe: 'Nenhum comentário será respondido até você ligar uma.', destino: { nome: 'regras' } }
   if (d.ultimoEvento && agora - d.ultimoEvento > 24 * HORA)
     return { tom: 'atencao', frase: 'Nenhum comentário chegou em 24 h.', detalhe: 'Se você postou nesse período, confira o webhook na Meta.', destino: { nome: 'conta' } }
   return {

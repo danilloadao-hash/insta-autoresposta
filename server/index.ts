@@ -11,7 +11,7 @@ import { verificarAssinatura } from './assinatura.ts'
 import { criarAcesso } from './acesso.ts'
 import { criarMetaGraph, lerEventos } from './graph.ts'
 import { criarPainel } from './painel.ts'
-import { algumaRegra, atualizarRegra, criarRegra, ligarRegra, listarRegras, obterRegra, validarRegra, type NovaRegra } from './regras.ts'
+import { algumaLigada, algumaRegra, atualizarRegra, criarRegra, ligarRegra, listarRegras, obterRegra, validarRegra, type NovaRegra } from './regras.ts'
 import { criarRetencao } from './retencao.ts'
 import { criarTelegram } from './telegram.ts'
 import { criarToken } from './token.ts'
@@ -192,6 +192,7 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
       token: token.estado(agora),
       conta: conta(),
       temRegra: algumaRegra(banco),
+      temRegraLigada: algumaLigada(banco),
       ultimoEvento: saude.ultimoEvento(),
     })
   }

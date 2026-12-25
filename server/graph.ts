@@ -1,7 +1,8 @@
 import type { EventoComentario } from './atendimento.ts'
 import { ErroMeta, MOTIVO_GENERICO, type Meta } from './meta.ts'
 
-const RAIZ = 'https://graph.instagram.com'
+/** META_RAIZ só para teste de ponta a ponta com uma Meta falsa local; em produção fica o padrão. */
+const RAIZ = process.env.META_RAIZ || 'https://graph.instagram.com'
 const BASE = `${RAIZ}/v23.0`
 
 type Obj = Record<string, unknown>

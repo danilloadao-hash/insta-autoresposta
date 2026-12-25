@@ -54,7 +54,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { scroll-padding-bottom: calc(var(--abas) + var(--e4) + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--nevoa);
