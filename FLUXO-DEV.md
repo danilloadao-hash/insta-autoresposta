@@ -1,0 +1,49 @@
+# Fluxo-Dev — insta-autoresposta
+
+Iniciado: 2026-12-22 · Fase atual: 4
+
+Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
+
+## Fase 1 — Descoberta
+- [x] 1 grilling — 2026-12-25, 18 decisões (ver BRIEFING.md)
+- [x] 2 domain-modeling — 2026-12-25, GLOSSARY.md + ADRs 0001–0004
+## Fase 2 — Arquitetura
+- [x] 3 captain-software — 2026-12-25, ADRs 0005–0008
+- [x] 4 codebase-design — 2026-12-25, docs/MODULOS.md
+## Fase 3 — Experiência
+- [x] 5 impeccable init — 2026-12-25, PRODUCT.md (celular, identidade fluxo-dev, só o dono)
+- [x] 6 impeccable shape — 2026-12-25, docs/SHAPE.md confirmado
+- [x] 7 design-everyday-things (fluxo) — 2026-12-25, 7→10/10 com 10 ajustes em SHAPE.md §8
+## Fase 4 — Construção
+- [x] 8 init (CLAUDE.md) — 2026-12-25, CLAUDE.md + git init (sem remoto ainda)
+- [ ] 9 tdd
+- [ ] 10 frontend-design
+- [ ] 11 impeccable document
+## Fase 5 — Qualidade (por funcionalidade)
+- [ ] 12 simplify
+- [ ] 13 code-review + commit/push
+## Fase 6 — Fechamento da interface
+- [ ] 14 agent-browser (antes)
+- [ ] 15 impeccable critique
+- [ ] 16 impeccable clarify + harden
+- [ ] 17 impeccable adapt
+- [ ] 18 apple-design
+- [ ] 19 design-everyday-things (nota final)
+## Fase 7 — Pré-publicação
+- [ ] 20 security-review
+- [ ] 21 impeccable audit
+- [ ] 22 agent-browser (ponta a ponta)
+- [ ] 23 impeccable polish → publicar
+## Fase 8 — Manutenção
+- [ ] 24 improve-codebase-architecture
+
+## Registro
+- 2026-12-22 — início — briefing em BRIEFING.md; dependências 12/12 OK
+- 2026-12-25 — etapa 1 — grilling concluído, escopo fechado em BRIEFING.md
+- 2026-12-25 — etapa 2 — glossário (14 termos) e 4 ADRs de negócio
+- 2026-12-25 — etapa 3 — stack Node+SQLite, fila em tabela, webhook assinado, Caddy/systemd
+- 2026-12-25 — etapa 4 — 6 módulos, 3 seams reais (Meta, Alertas, Relógio); banco não é seam
+- 2026-12-25 — etapa 5 — PRODUCT.md
+- 2026-12-25 — etapa 6 — 5 telas, abas inferiores; +alerta webhook 24 h, comentários sem envio, reenviar todas
+- 2026-12-25 — etapa 7 — revisão de usabilidade: desfazer, avisos de modelo mental, validações
+- 2026-12-25 — etapa 8 — CLAUDE.md, .gitignore, primeiro commit local

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dados/
+*.db
+*.db-*
+.env
+.env.*
+*.env
+.impeccable/config.local.json
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
