@@ -132,6 +132,7 @@ Coluna única de no máximo 40rem (640 px), centralizada, com 16 px de margem la
 ## Elevation & Depth
 
 Plano, com camadas de tom (névoa → papel). A única sombra é a do aviso flutuante (`0 6px 24px -12px`), que precisa se destacar sobre o conteúdo. A barra de abas usa papel translúcido com desfoque de 12 px para indicar que o conteúdo passa por baixo.
+\nMovimento (etapa 18): resposta no toque é instantânea (fundo/opacidade, transição só na volta); o aviso entra subindo e sai descendo pelo mesmo caminho; com movimento reduzido tudo vira só esmaecer. Com transparência reduzida ou contraste alto, a barra de abas fica sólida.
 
 ## Shapes
 
@@ -144,7 +145,7 @@ Plano, com camadas de tom (névoa → papel). A única sombra é a do aviso flut
 - **Botão:** pílula de 48 px, correnteza com texto claro. O secundário tem contorno de 1,5 px na cor de ação. Ao pressionar, encolhe para 0,98 de escala. Texto do botão = verbo da ação ("Reenviar", "Criar Regra"), que vira gerúndio enquanto processa ("Enviando…").
 - **Lista:** papel, divisória de 1 px, itens de 56 px ou mais. Cada item tem quem (negrito), status com ícone à direita e uma linha de contexto em rótulo.
 - **Status:** ícone Lucide (traço 2,5) + palavra na cor do estado: Enviado, Falhou, Na fila, Sem envio.
-- **Interruptor:** 56 × 44 px de alvo, trilho na cor linha/correnteza, bolinha de papel com sombra curta.
+- **Interruptor:** 56 × 44 px de alvo, trilho na cor linha/correnteza, bolinha de papel com sombra curta (`0 1px 3px rgb(0 0 0 / .3)`, a segunda e última sombra do sistema).
 - **Campo:** papel, borda de 1,5 px; no foco, a borda fica correnteza com halo de 3 px. O erro aparece abaixo, em falha e negrito, nomeando o problema.
 - **Aviso flutuante:** faixa rio escura acima das abas. Quando há ação ("Desfazer"), ela vira link sublinhado e o aviso fica 6 s na tela.
 - **Ícones:** Lucide, 18–22 px, traço padrão. Nada de emoji como ícone de interface.

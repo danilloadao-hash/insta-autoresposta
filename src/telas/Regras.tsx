@@ -116,10 +116,12 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
     return () => window.clearTimeout(t)
   }, [teste, form])
 
+  const [tentativaPosts, setTentativaPosts] = useState(0)
   useEffect(() => {
     if (form?.escopo.tipo !== 'post' || posts) return
+    setErroPosts('')
     api<Post[]>('/posts').then(setPosts, (e) => setErroPosts(mensagemDe(e, 'Não consegui buscar os posts')))
-  }, [form?.escopo.tipo, posts])
+  }, [form?.escopo.tipo, posts, tentativaPosts])
 
   if (!form) return <p className="carregando">Carregando…</p>
   const mudar = (p: Partial<Form>) => setForm({ ...form, ...p })
@@ -181,7 +183,15 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
             </label>
           </div>
           {form.escopo.tipo === 'post' && (
-            erroPosts ? <span className="erro">{erroPosts}</span> : !posts ? <span className="ajuda">Buscando seus posts…</span> : (
+            erroPosts ? (
+              <div className="orientacao">
+                <span className="erro">{erroPosts}</span>
+                <div className="botoes">
+                  <button type="button" className="botao secundario" onClick={() => setTentativaPosts((n) => n + 1)}>Tentar de novo</button>
+                  <button type="button" className="botao secundario" onClick={() => nav.ir({ nome: 'conta' })}>Ir para Conta</button>
+                </div>
+              </div>
+            ) : !posts ? <span className="ajuda">Buscando seus posts…</span> : (
               <div className="posts" role="group" aria-label="Escolha o post">
                 {posts.map((p) => (
                   <button

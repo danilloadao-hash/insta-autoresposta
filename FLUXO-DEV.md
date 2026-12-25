@@ -33,7 +33,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 20 security-review
 - [x] 21 impeccable audit
 - [x] 22 agent-browser (ponta a ponta)
-- [ ] 23 impeccable polish → publicar
+- [x] 23 impeccable polish → publicar
 ## Fase 8 — Manutenção
 - [ ] 24 improve-codebase-architecture
 
@@ -61,3 +61,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 20 — revisão manual (skill exige rodar dentro do repo): sem falhas graves; CSP + HSTS adicionados; riscos aceitos em docs/SEGURANCA.md.
 - 2026-12-25 — etapa 21 — auditoria 19/20 (docs/AUDITORIA.md); axe 0 problemas em 7 telas após corrigir a tabela de Números.
 - 2026-12-25 — etapa 22 — 16 passos de ponta a ponta com Meta falsa (docs/E2E.md); corrigidos: faixa com Regras desligadas e scroll-padding sob as abas.
+- 2026-12-25 — etapa 23 — varredura visual de todas as telas (claro/escuro); erro da busca de posts ganhou Tentar de novo + Ir para Conta; DESIGN.md com sombras e movimento. Pronto para publicar (falta VPS + app na Meta).
