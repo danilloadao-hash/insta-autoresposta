@@ -1,6 +1,6 @@
 # Fluxo-Dev — insta-autoresposta
 
-Iniciado: 2026-12-22 · Fase atual: 4
+Iniciado: 2026-12-22 · Fase atual: 5
 
 Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 
@@ -18,7 +18,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 8 init (CLAUDE.md) — 2026-12-25, CLAUDE.md + git init (sem remoto ainda)
 - [x] 9 tdd — 2026-12-25, 60 testes: casar, assinatura, atendimento, token, retenção
 - [x] 10 frontend-design — 2026-12-25, identidade "correnteza" + painel React + servidor HTTP, adapters Meta/Telegram, login
-- [ ] 11 impeccable document
+- [x] 11 impeccable document — 2026-12-25, DESIGN.md "Correnteza"
 ## Fase 5 — Qualidade (por funcionalidade)
 - [ ] 12 simplify
 - [ ] 13 code-review + commit/push
@@ -49,3 +49,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 8 — CLAUDE.md, .gitignore, primeiro commit local (identidade pessoal)
 - 2026-12-25 — etapa 9 — núcleo test-first (60 testes); achado: rodadas simultâneas da fila enviavam em dobro → execução única. Falta: servidor HTTP, adapters reais (Meta/Telegram), agendador, login (etapa 10)
 - 2026-12-25 — etapa 10 — painel (Entrar, Início, Pedidos, Regras, Conta) + server/index.ts; 87 testes. Achado no teste real: hora da Meta em segundos descartava comentário do mesmo segundo da ligação → corrigido
+- 2026-12-25 — etapa 11 — DESIGN.md com tokens e regras de uso
