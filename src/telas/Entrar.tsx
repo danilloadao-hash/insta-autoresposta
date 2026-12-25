@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, ErroApi } from '../api.ts'
+import { api, mensagemDe } from '../api.ts'
 
 export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
   const [senha, setSenha] = useState('')
@@ -14,7 +14,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {
       await api('/entrar', { metodo: 'POST', corpo: { senha } })
       aoEntrar()
     } catch (err) {
-      setErro(err instanceof ErroApi ? err.message : 'Não consegui entrar')
+      setErro(mensagemDe(err, 'Não consegui entrar'))
       setSenha('')
     } finally {
       setEnviando(false)

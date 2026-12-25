@@ -42,5 +42,16 @@ export function criarRetencao(banco: Banco) {
       .all() as unknown as Totais[]
   }
 
-  return { purgar, totais }
+  /** Enviados de todos os tempos por Regra (o que já foi limpo + o guardado). */
+  function enviadosPorRegra(): Map<number, number> {
+    const linhas = banco
+      .prepare(`SELECT regra_id AS id, sum(enviados) AS n FROM (
+                  SELECT regra_id, enviados FROM contadores
+                  UNION ALL SELECT regra_id, status = 'enviado' FROM pedidos
+                ) GROUP BY regra_id`)
+      .all() as { id: number; n: number }[]
+    return new Map(linhas.map((l) => [l.id, l.n]))
+  }
+
+  return { purgar, totais, enviadosPorRegra }
 }

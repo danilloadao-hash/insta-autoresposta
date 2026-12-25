@@ -1,6 +1,8 @@
 import type { Banco } from './banco.ts'
 import { casar, type Comentario } from '../shared/casamento.ts'
-import { ErroMeta, type Alertas, type Meta } from './meta.ts'
+import { ErroMeta, motivoDe, type Alertas, type Meta } from './meta.ts'
+import { DIA, MIN } from '../shared/tempo.ts'
+import { apagarEstado, gravarEstado, lerEstado } from './banco.ts'
 import { listarRegras, obterRegra } from './regras.ts'
 
 export interface EventoComentario extends Comentario {
@@ -37,24 +39,22 @@ export interface SemEnvio {
 
 const MOTIVO_JA_RECEBEU = 'Já recebeu por esta Regra'
 const MOTIVO_JANELA = 'Comentário com mais de 7 dias; a Meta não deixa mais responder no direct'
-const MOTIVO_GENERICO = 'Falha de comunicação com o Instagram'
-const MIN = 60_000
 /** A Meta só aceita Resposta privada até 7 dias depois do Comentário. */
-const JANELA_RESPOSTA_PRIVADA = 7 * 24 * 60 * MIN
+const JANELA_RESPOSTA_PRIVADA = 7 * DIA
 /** Espera antes de cada nova tentativa; acabou a lista, o Pedido falha. */
 const ESPERAS = [MIN, 5 * MIN, 30 * MIN]
 
 const traduzir = (erro: unknown) =>
-  erro instanceof ErroMeta ? { motivo: erro.message, definitivo: erro.definitivo } : { motivo: MOTIVO_GENERICO, definitivo: false }
+  ({ motivo: motivoDe(erro), definitivo: erro instanceof ErroMeta && erro.definitivo })
 
-/** contaId: a conta conectada (pode ser lida na hora, pois muda ao conectar). */
-interface Deps { banco: Banco; meta: Meta; alertas: Alertas; contaId: string | (() => string) }
+/** contaId: lê a conta conectada na hora (ela muda ao conectar). */
+interface Deps { banco: Banco; meta: Meta; alertas: Alertas; contaId: () => string }
 
 export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
   function receber(e: EventoComentario, agora: number): ResultadoRecebimento {
     const novo = banco.prepare('INSERT OR IGNORE INTO comentarios (id, recebido_em) VALUES (?, ?)').run(e.id, agora)
     if (novo.changes === 0) return { resultado: 'duplicado' }
-    const regra = casar(e, listarRegras(banco), typeof contaId === 'function' ? contaId() : contaId)
+    const regra = casar(e, listarRegras(banco), contaId())
     if (!regra) return { resultado: 'ignorado' }
     const jaTem = banco.prepare('SELECT 1 FROM pedidos WHERE pessoa_id = ? AND regra_id = ?').get(e.autorId, regra.id)
     if (jaTem) return semEnvioPor(e, regra.id, MOTIVO_JA_RECEBEU, agora)
@@ -127,29 +127,19 @@ export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
   /** Um Alerta quando surgem falhas; não repete enquanto houver falhas pendentes. */
   async function avisarFalhas() {
     const { n } = banco.prepare(`SELECT count(*) AS n FROM pedidos WHERE status = 'falhou'`).get() as { n: number }
-    const avisado = banco.prepare(`SELECT 1 FROM estado WHERE chave = 'alerta_falhas'`).get()
-    if (n === 0) {
-      banco.prepare(`DELETE FROM estado WHERE chave = 'alerta_falhas'`).run()
-      return
-    }
-    if (avisado) return
-    banco.prepare(`INSERT INTO estado (chave, valor) VALUES ('alerta_falhas', '1')`).run()
+    if (n === 0) return apagarEstado(banco, 'alerta_falhas')
+    if (lerEstado(banco, 'alerta_falhas')) return
+    gravarEstado(banco, 'alerta_falhas', true)
     await alertas.enviar(
       `${n} ${n === 1 ? 'envio falhou' : 'envios falharam'}. Abra o painel para ver o motivo e reenviar.`,
     ).catch(() => {})
   }
 
-  function reenviar(pedidoId: number, agora: number): boolean {
-    const r = banco.prepare(`UPDATE pedidos SET status = 'na_fila', tentativas = 0, motivo = NULL, proxima_tentativa_em = ?
-                             WHERE id = ? AND status = 'falhou'`).run(agora, pedidoId)
-    return r.changes > 0
-  }
-
-  function reenviarFalhas(agora: number): number {
-    const r = banco.prepare(`UPDATE pedidos SET status = 'na_fila', tentativas = 0, motivo = NULL, proxima_tentativa_em = ?
-                             WHERE status = 'falhou'`).run(agora)
-    return Number(r.changes)
-  }
+  /** Volta Pedidos que falharam para a fila, do zero. Devolve quantos voltaram. */
+  const REABRIR = `UPDATE pedidos SET status = 'na_fila', tentativas = 0, motivo = NULL, proxima_tentativa_em = ?
+                   WHERE status = 'falhou'`
+  const reenviar = (pedidoId: number, agora: number) => banco.prepare(REABRIR + ' AND id = ?').run(agora, pedidoId).changes > 0
+  const reenviarFalhas = (agora: number) => Number(banco.prepare(REABRIR).run(agora).changes)
 
   /** rodízio: devolve a frase da vez e avança o ponteiro da Regra */
   function proximaFrase(regraId: number, frases: string[]): string {

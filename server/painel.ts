@@ -1,8 +1,8 @@
 /** Consultas só de leitura para o painel. Nenhuma regra de negócio aqui. */
 import type { Banco } from './banco.ts'
+import { DIA, HORA } from '../shared/tempo.ts'
 
-const DIA = 24 * 3600 * 1000
-const FUSO = -3 * 3600 * 1000 // America/Sao_Paulo (sem horário de verão)
+const FUSO = -3 * HORA // America/Sao_Paulo (sem horário de verão)
 export const inicioDoDia = (agora: number) => agora - ((((agora + FUSO) % DIA) + DIA) % DIA)
 
 export interface ItemLista {
@@ -43,11 +43,11 @@ export function criarPainel(banco: Banco) {
   }
 
   function inicio(agora: number) {
-    const { falhas } = banco.prepare(`SELECT count(*) AS falhas FROM pedidos WHERE status = 'falhou'`).get() as { falhas: number }
-    const { fila } = banco.prepare(`SELECT count(*) AS fila FROM pedidos WHERE status = 'na_fila'`).get() as { fila: number }
+    const pendentes = banco
+      .prepare(`SELECT coalesce(sum(status = 'falhou'), 0) AS falhasPendentes, coalesce(sum(status = 'na_fila'), 0) AS naFila FROM pedidos`)
+      .get() as { falhasPendentes: number; naFila: number }
     return {
-      falhasPendentes: falhas,
-      naFila: fila,
+      ...pendentes,
       hoje: numeros(inicioDoDia(agora)),
       seteDias: numeros(agora - 7 * DIA),
       ultimos: lista('todos', 5),

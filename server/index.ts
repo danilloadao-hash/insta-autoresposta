@@ -5,18 +5,21 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize, resolve } from 'node:path'
-import { abrirBanco } from './banco.ts'
+import { abrirBanco, gravarEstado, lerEstado } from './banco.ts'
 import { criarAtendimento } from './atendimento.ts'
 import { verificarAssinatura } from './assinatura.ts'
 import { criarAcesso } from './acesso.ts'
 import { criarMetaGraph, lerEventos } from './graph.ts'
 import { criarPainel } from './painel.ts'
-import { atualizarRegra, criarRegra, ligarRegra, listarRegras, obterRegra, validarRegra, type NovaRegra } from './regras.ts'
+import { algumaRegra, atualizarRegra, criarRegra, ligarRegra, listarRegras, obterRegra, validarRegra, type NovaRegra } from './regras.ts'
 import { criarRetencao } from './retencao.ts'
 import { criarTelegram } from './telegram.ts'
 import { criarToken } from './token.ts'
-import { casar } from '../shared/casamento.ts'
-import { ErroMeta } from './meta.ts'
+import { criarSaude } from './saude.ts'
+import { palavraCasa } from '../shared/casamento.ts'
+import { motivoDe } from './meta.ts'
+import { HORA } from '../shared/tempo.ts'
+import { TAMANHO_PAGINA } from '../shared/limites.ts'
 
 const env = process.env
 const PORTA = Number(env.PORTA ?? 3340)
@@ -29,18 +32,8 @@ const DIST = resolve(import.meta.dirname, '..', 'dist')
 mkdirSync(DADOS, { recursive: true })
 const banco = abrirBanco(join(DADOS, 'insta.db'))
 
-// ── estado simples (conta conectada, último evento do webhook) ──
-const lerEstado = <T,>(chave: string): T | null => {
-  const l = banco.prepare('SELECT valor FROM estado WHERE chave = ?').get(chave) as { valor: string } | undefined
-  return l ? (JSON.parse(l.valor) as T) : null
-}
-const gravarEstado = (chave: string, valor: unknown) =>
-  banco.prepare('INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor')
-    .run(chave, JSON.stringify(valor))
-const apagarEstado = (chave: string) => banco.prepare('DELETE FROM estado WHERE chave = ?').run(chave)
-
 type Conta = { id: string; usuario: string }
-const conta = () => lerEstado<Conta>('conta')
+const conta = () => lerEstado<Conta>(banco, 'conta')
 
 // ── módulos ──
 const alertas = criarTelegram(env.TELEGRAM_TOKEN ?? '', env.TELEGRAM_CHAT_ID ?? '')
@@ -51,6 +44,7 @@ const atendimento = criarAtendimento({ banco, meta: graph.meta, alertas, contaId
 const retencao = criarRetencao(banco)
 const painel = criarPainel(banco)
 const acesso = criarAcesso(banco, env.SENHA_HASH ?? '')
+const saude = criarSaude({ banco, alertas })
 
 // ── HTTP: utilitários ──
 const LIMITE_CORPO = 1024 * 1024
@@ -116,8 +110,7 @@ function lerNovaRegra(c: Record<string, unknown>): NovaRegra {
 }
 
 function regrasComContagem() {
-  const enviados = new Map<number, number>()
-  for (const t of retencao.totais()) enviados.set(t.regraId, (enviados.get(t.regraId) ?? 0) + t.enviados)
+  const enviados = retencao.enviadosPorRegra()
   return listarRegras(banco).map((r) => ({ ...r, enviadosTotal: enviados.get(r.id) ?? 0 }))
 }
 
@@ -141,8 +134,7 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
     }
     let payload: unknown = null
     try { payload = JSON.parse(corpo.toString('utf8')) } catch { /* ignorado */ }
-    gravarEstado('ultimo_evento', agora)
-    apagarEstado('alerta_webhook')
+    saude.registrarEvento(agora)
     for (const e of lerEventos(payload)) atendimento.receber(e, agora)
     res.writeHead(200)
     res.end()
@@ -175,14 +167,14 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
       ...painel.inicio(agora),
       token: token.estado(agora),
       conta: conta(),
-      temRegra: listarRegras(banco).length > 0,
-      ultimoEvento: lerEstado<number>('ultimo_evento'),
+      temRegra: algumaRegra(banco),
+      ultimoEvento: saude.ultimoEvento(),
     })
   }
   if (rota === 'GET /api/pedidos') {
     const filtro = url.searchParams.get('filtro') === 'falhas' ? 'falhas' : 'todos'
     const antes = Number(url.searchParams.get('antes')) || undefined
-    return json(res, 200, painel.lista(filtro, 50, antes))
+    return json(res, 200, painel.lista(filtro, TAMANHO_PAGINA, antes))
   }
   let m = /^GET \/api\/(pedido|sem_envio)\/(\d+)$/.exec(rota)
   if (m) {
@@ -208,64 +200,48 @@ async function rotear(req: IncomingMessage, res: ServerResponse) {
     const nova = lerNovaRegra(await corpoJson())
     const erros = validarRegra(banco, nova, id)
     if (Object.keys(erros).length) return json(res, 422, { erros })
-    if (id === undefined) return json(res, 201, criarRegra(banco, { ...nova, frasesPublicas: nova.frasesPublicas.map((f) => f.trim()).filter(Boolean) }, agora))
+    if (id === undefined) return json(res, 201, criarRegra(banco, nova, agora))
     atualizarRegra(banco, id, nova)
     return json(res, 200, obterRegra(banco, id))
   }
   m = /^POST \/api\/regras\/(\d+)\/ligar$/.exec(rota)
   if (m) {
     const id = Number(m[1])
-    const r = obterRegra(banco, id)
-    if (!r) return json(res, 404, { erro: 'Regra não encontrada' })
-    const ligada = (await corpoJson()).ligada === true
-    if (ligada) {
-      const erros = validarRegra(banco, r, id)
-      if (erros.palavra) return json(res, 409, { erro: erros.palavra })
-    }
-    ligarRegra(banco, id, ligada, agora)
-    return json(res, 200, obterRegra(banco, id))
+    if (!obterRegra(banco, id)) return json(res, 404, { erro: 'Regra não encontrada' })
+    const recusa = ligarRegra(banco, id, (await corpoJson()).ligada === true, agora)
+    return recusa ? json(res, 409, { erro: recusa }) : json(res, 200, obterRegra(banco, id))
   }
   if (rota === 'POST /api/regras/testar') {
     const c = await corpoJson()
-    const nova = lerNovaRegra(c)
-    const comentario = { id: 't', texto: String(c.texto ?? ''), autorId: 'teste', postId: nova.escopo.tipo === 'post' ? nova.escopo.postId : 'qualquer', paiId: null, criadoEm: 1 }
-    const dispara = !!casar(comentario, [{ ...nova, id: 1, ligada: true, ligadaEm: 0 }], conta()?.id ?? '')
-    return json(res, 200, { dispara })
+    return json(res, 200, { dispara: palavraCasa(String(c.texto ?? ''), String(c.palavra ?? '')) })
   }
   if (rota === 'GET /api/posts') {
     try {
       return json(res, 200, await graph.posts())
     } catch (e) {
-      return json(res, 502, { erro: e instanceof ErroMeta ? e.message : 'Não consegui buscar os posts' })
+      return json(res, 502, { erro: motivoDe(e, 'Não consegui buscar os posts') })
     }
   }
 
   if (rota === 'GET /api/conta') {
-    return json(res, 200, { conta: conta(), token: token.estado(agora), telegram: alertas.configurado, ultimoEvento: lerEstado<number>('ultimo_evento') })
+    return json(res, 200, { conta: conta(), token: token.estado(agora), telegram: alertas.configurado, ultimoEvento: saude.ultimoEvento() })
   }
   if (rota === 'POST /api/conta/token') {
     const novo = String((await corpoJson()).token ?? '').trim()
     if (!novo) return json(res, 422, { erro: 'Cole o token gerado no painel da Meta' })
     try {
       const quem = await graph.quemSou(novo)
-      gravarEstado('conta', quem)
+      gravarEstado(banco, 'conta', quem)
       token.salvar(novo, 60 * 24 * 3600, agora)
       await token.garantir(agora)
       return json(res, 200, { conta: quem, token: token.estado(agora) })
     } catch (e) {
-      return json(res, 422, { erro: e instanceof ErroMeta ? e.message : 'Não consegui validar o token' })
+      return json(res, 422, { erro: motivoDe(e, 'Não consegui validar o token') })
     }
   }
   if (rota === 'POST /api/conta/renovar') {
-    const g = token.estado(agora)
-    if (g.situacao === 'sem_token') return json(res, 409, { erro: 'Conecte a conta primeiro' })
-    try {
-      const novo = await graph.meta.renovarToken(token.atual()!)
-      token.salvar(novo.token, novo.validoPorSegundos, agora)
-      return json(res, 200, token.estado(agora))
-    } catch (e) {
-      return json(res, 502, { erro: e instanceof ErroMeta ? e.message : 'Não consegui renovar' })
-    }
+    const r = await token.renovar(agora)
+    return r.ok ? json(res, 200, token.estado(agora)) : json(res, 502, { erro: r.erro })
   }
   if (rota === 'POST /api/conta/testar-telegram') {
     if (!alertas.configurado) return json(res, 409, { erro: 'Telegram não configurado no servidor (TELEGRAM_TOKEN e TELEGRAM_CHAT_ID)' })
@@ -291,18 +267,12 @@ const servidor = createServer((req, res) => {
 })
 
 // ── agendador: os módulos só recebem "agora" ──
-const HORA = 3600 * 1000
 setInterval(() => void atendimento.processarFila(Date.now()), 15_000)
 async function tarefasDiarias() {
   const agora = Date.now()
   await token.garantir(agora)
   retencao.purgar(agora)
-  const ultimo = lerEstado<number>('ultimo_evento')
-  const temRegraLigada = listarRegras(banco).some((r) => r.ligada)
-  if (temRegraLigada && ultimo && agora - ultimo > 24 * HORA && !lerEstado('alerta_webhook')) {
-    gravarEstado('alerta_webhook', agora)
-    await alertas.enviar('o webhook não recebe comentários há mais de 24 h. Confira a assinatura do app na Meta.').catch(() => {})
-  }
+  await saude.verificar(agora)
 }
 setInterval(() => void tarefasDiarias().catch(console.error), HORA)
 void tarefasDiarias().catch(console.error)

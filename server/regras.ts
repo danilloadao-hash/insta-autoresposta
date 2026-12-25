@@ -25,12 +25,17 @@ const deLinha = (l: Linha): Regra => ({
   ligadaEm: l.ligada_em,
 })
 
+/** A Meta informa a hora do Comentário em segundos: o instante de ligação é gravado na mesma precisão. */
+const emSegundos = (ms: number) => Math.floor(ms / 1000) * 1000
+
+const limparFrases = (frases: string[]) => frases.map((f) => f.trim()).filter(Boolean)
+
 export function criarRegra(banco: Banco, r: NovaRegra, agora: number): Regra {
   const { lastInsertRowid } = banco
     .prepare(`INSERT INTO regras (palavra, escopo_tipo, post_id, mensagem, frases_publicas, ligada_em, criada_em)
               VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .run(r.palavra, r.escopo.tipo, r.escopo.tipo === 'post' ? r.escopo.postId : null, r.mensagem,
-      JSON.stringify(r.frasesPublicas), agora, agora)
+    .run(r.palavra.trim(), r.escopo.tipo, r.escopo.tipo === 'post' ? r.escopo.postId : null, r.mensagem,
+      JSON.stringify(limparFrases(r.frasesPublicas)), emSegundos(agora), agora)
   return obterRegra(banco, Number(lastInsertRowid))!
 }
 
@@ -45,7 +50,8 @@ export function listarRegras(banco: Banco): Regra[] {
 
 export type ErrosRegra = Partial<Record<'palavra' | 'mensagem' | 'frasesPublicas' | 'escopo', string>>
 
-export const LIMITE_MENSAGEM = 1000
+import { LIMITE_MENSAGEM } from '../shared/limites.ts'
+export { LIMITE_MENSAGEM }
 
 /** Erros por campo, em português; objeto vazio = pode salvar. `idAtual` = Regra em edição (não conflita consigo). */
 export function validarRegra(banco: Banco, r: NovaRegra, idAtual?: number): ErrosRegra {
@@ -63,7 +69,7 @@ export function validarRegra(banco: Banco, r: NovaRegra, idAtual?: number): Erro
     if (conflito) erros.palavra = `Já existe uma Regra ligada com esta palavra (#${conflito.id})`
   }
   if (!r.mensagem.trim()) erros.mensagem = 'Escreva a mensagem do direct'
-  else if (r.mensagem.length > LIMITE_MENSAGEM) erros.mensagem = 'A mensagem passou de 1.000 caracteres'
+  else if (r.mensagem.length > LIMITE_MENSAGEM) erros.mensagem = `A mensagem passou de ${LIMITE_MENSAGEM.toLocaleString('pt-BR')} caracteres`
   if (!r.frasesPublicas.some((f) => f.trim())) erros.frasesPublicas = 'Escreva ao menos uma resposta pública'
   if (r.escopo.tipo === 'post' && !r.escopo.postId) erros.escopo = 'Escolha o post'
   return erros
@@ -73,11 +79,24 @@ export function atualizarRegra(banco: Banco, id: number, r: NovaRegra) {
   banco.prepare(`UPDATE regras SET palavra = ?, escopo_tipo = ?, post_id = ?, mensagem = ?, frases_publicas = ?,
                    proxima_frase = 0 WHERE id = ?`)
     .run(r.palavra.trim(), r.escopo.tipo, r.escopo.tipo === 'post' ? r.escopo.postId : null, r.mensagem,
-      JSON.stringify(r.frasesPublicas.map((f) => f.trim()).filter(Boolean)), id)
+      JSON.stringify(limparFrases(r.frasesPublicas)), id)
 }
 
-/** Ligar grava o instante: comentários feitos enquanto esteve desligada não serão respondidos (ADR 0004). */
-export function ligarRegra(banco: Banco, id: number, ligada: boolean, agora: number) {
-  if (ligada) banco.prepare('UPDATE regras SET ligada = 1, ligada_em = ? WHERE id = ? AND ligada = 0').run(agora, id)
-  else banco.prepare('UPDATE regras SET ligada = 0 WHERE id = ?').run(id)
+/**
+ * Ligar grava o instante: comentários feitos enquanto esteve desligada não serão respondidos (ADR 0004).
+ * Recusa ligar se outra Regra ligada usa a mesma palavra no mesmo Escopo; devolve o motivo, ou null.
+ */
+export function ligarRegra(banco: Banco, id: number, ligada: boolean, agora: number): string | null {
+  if (!ligada) {
+    banco.prepare('UPDATE regras SET ligada = 0 WHERE id = ?').run(id)
+    return null
+  }
+  const r = obterRegra(banco, id)
+  const conflito = r && validarRegra(banco, r, id).palavra
+  if (conflito) return conflito
+  banco.prepare('UPDATE regras SET ligada = 1, ligada_em = ? WHERE id = ? AND ligada = 0').run(emSegundos(agora), id)
+  return null
 }
+
+export const algumaRegra = (banco: Banco) => !!banco.prepare('SELECT 1 FROM regras LIMIT 1').get()
+export const algumaLigada = (banco: Banco) => !!banco.prepare('SELECT 1 FROM regras WHERE ligada = 1 LIMIT 1').get()

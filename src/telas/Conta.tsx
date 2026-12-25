@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { api, dataHora, ErroApi, plural, quando, type Conta as DadosConta, type EstadoToken } from '../api.ts'
+import { api, dataHora, mensagemDe, plural, quando, type Conta as DadosConta, type EstadoToken } from '../api.ts'
 import type { Nav } from '../App.tsx'
 import { Falha } from './Inicio.tsx'
 
@@ -18,12 +18,12 @@ export function Conta({ nav, aoSair }: { nav: Nav; aoSair: () => void }) {
   const [erroToken, setErroToken] = useState('')
   const [ocupado, setOcupado] = useState<'' | 'conectar' | 'renovar' | 'telegram'>('')
 
-  const carregar = () => api<DadosConta>('/conta').then(setD, (e) => setErro(e instanceof ErroApi ? e.message : 'Não consegui carregar'))
+  const carregar = () => api<DadosConta>('/conta').then(setD, (e) => setErro(mensagemDe(e)))
   useEffect(() => { carregar() }, [])
 
   async function executar(qual: typeof ocupado, f: () => Promise<void>) {
     setOcupado(qual)
-    try { await f() } catch (e) { nav.avisar({ texto: e instanceof ErroApi ? e.message : 'Algo deu errado' }) } finally { setOcupado('') }
+    try { await f() } catch (e) { nav.avisar({ texto: mensagemDe(e, 'Algo deu errado') }) } finally { setOcupado('') }
   }
 
   async function conectar(e: FormEvent) {
@@ -36,7 +36,7 @@ export function Conta({ nav, aoSair }: { nav: Nav; aoSair: () => void }) {
       nav.avisar({ texto: `Conta @${r.conta.usuario} conectada.` })
       await carregar()
     } catch (err) {
-      setErroToken(err instanceof ErroApi ? err.message : 'Não consegui conectar')
+      setErroToken(mensagemDe(err, 'Não consegui conectar'))
     } finally {
       setOcupado('')
     }

@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, Info, Plus, X } from 'lucide-react'
-import { api, ErroApi, plural, type Escopo, type Post, type Regra } from '../api.ts'
+import { api, ErroApi, mensagemDe, plural, type Escopo, type Post, type Regra } from '../api.ts'
 import type { Nav } from '../App.tsx'
+import { LIMITE_MENSAGEM } from '../../shared/limites.ts'
 import { Falha } from './Inicio.tsx'
 
-const LIMITE = 1000
 
 export function Regras({ nav }: { nav: Nav }) {
   const [regras, setRegras] = useState<Regra[] | null>(null)
   const [erro, setErro] = useState('')
 
   const carregar = () =>
-    api<Regra[]>('/regras').then(setRegras, (e) => setErro(e instanceof ErroApi ? e.message : 'Não consegui carregar'))
+    api<Regra[]>('/regras').then(setRegras, (e) => setErro(mensagemDe(e)))
   useEffect(() => { carregar() }, [])
 
   async function ligar(r: Regra, ligada: boolean, desfazendo = false) {
-    setRegras((l) => l?.map((x) => (x.id === r.id ? { ...x, ligada } : x)) ?? null)
+    const marcar = (v: boolean) => setRegras((l) => l?.map((x) => (x.id === r.id ? { ...x, ligada: v } : x)) ?? null)
+    marcar(ligada)
     try {
       await api(`/regras/${r.id}/ligar`, { metodo: 'POST', corpo: { ligada } })
       if (!ligada && !desfazendo)
@@ -25,8 +26,8 @@ export function Regras({ nav }: { nav: Nav }) {
         })
       else if (ligada && !desfazendo) nav.avisar({ texto: `“${r.palavra}” ligada.` })
     } catch (e) {
-      setRegras((l) => l?.map((x) => (x.id === r.id ? { ...x, ligada: !ligada } : x)) ?? null)
-      nav.avisar({ texto: e instanceof ErroApi ? e.message : 'Não consegui mudar a Regra' })
+      marcar(!ligada)
+      nav.avisar({ texto: mensagemDe(e, 'Não consegui mudar a Regra') })
     }
   }
 
@@ -117,7 +118,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
 
   useEffect(() => {
     if (form?.escopo.tipo !== 'post' || posts) return
-    api<Post[]>('/posts').then(setPosts, (e) => setErroPosts(e instanceof ErroApi ? e.message : 'Não consegui buscar os posts'))
+    api<Post[]>('/posts').then(setPosts, (e) => setErroPosts(mensagemDe(e, 'Não consegui buscar os posts')))
   }, [form?.escopo.tipo, posts])
 
   if (!form) return <p className="carregando">Carregando…</p>
@@ -134,7 +135,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
       nav.ir({ nome: 'regras' })
     } catch (err) {
       if (err instanceof ErroApi && err.erros) setErros(err.erros)
-      else nav.avisar({ texto: err instanceof ErroApi ? err.message : 'Não consegui salvar' })
+      else nav.avisar({ texto: mensagemDe(err, 'Não consegui salvar') })
     } finally {
       setSalvando(false)
     }
@@ -145,7 +146,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
     nav.voltar()
   }
 
-  const passou = form.mensagem.length > LIMITE
+  const passou = form.mensagem.length > LIMITE_MENSAGEM
 
   return (
     <form onSubmit={salvar} noValidate>
@@ -163,8 +164,8 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
           {erros.palavra && <span className="erro" role="alert">{erros.palavra}</span>}
         </label>
 
-        <fieldset className="campo" style={{ border: 0, padding: 0, margin: '0 0 var(--e5)' }}>
-          <legend style={{ fontWeight: 600, marginBottom: 'var(--e1)', padding: 0 }}>Vale para</legend>
+        <fieldset className="campo grupo">
+          <legend>Vale para</legend>
           <div className="escolha">
             <label>
               <input type="radio" name="escopo" checked={form.escopo.tipo === 'todos'} onChange={() => mudar({ escopo: { tipo: 'todos' } })} />
@@ -197,7 +198,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
         <label className="campo">
           <span>
             Mensagem do direct
-            <span className={`contador num${passou ? ' passou' : ''}`}>{form.mensagem.length}/{LIMITE}</span>
+            <span className={`contador num${passou ? ' passou' : ''}`}>{form.mensagem.length}/{LIMITE_MENSAGEM}</span>
           </span>
           <textarea className="entrada" value={form.mensagem} onChange={(e) => mudar({ mensagem: e.target.value })} aria-invalid={!!erros.mensagem || passou} />
           {erros.mensagem && <span className="erro" role="alert">{erros.mensagem}</span>}
@@ -206,8 +207,8 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
           <p className="aviso"><Info size={16} aria-hidden />Vale só para os próximos pedidos. Quem já recebeu não recebe de novo.</p>
         )}
 
-        <fieldset className="campo" style={{ border: 0, padding: 0, margin: '0 0 var(--e5)' }}>
-          <legend style={{ fontWeight: 600, marginBottom: 'var(--e1)', padding: 0 }}>Respostas públicas no comentário</legend>
+        <fieldset className="campo grupo">
+          <legend>Respostas públicas no comentário</legend>
           <span className="ajuda" style={{ marginTop: 0, marginBottom: 'var(--e2)' }}>Elas se alternam, para não parecer resposta automática.</span>
           {form.frasesPublicas.map((f, i) => (
             <div className="frase-linha" key={i}>

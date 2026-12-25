@@ -65,3 +65,16 @@ export function abrirBanco(caminho: string): Banco {
   banco.exec(ESQUEMA)
   return banco
 }
+
+// ── tabela `estado`: chave → valor JSON, para pequenos estados do app ──
+export function lerEstado<T>(banco: Banco, chave: string): T | null {
+  const l = banco.prepare('SELECT valor FROM estado WHERE chave = ?').get(chave) as { valor: string } | undefined
+  return l ? (JSON.parse(l.valor) as T) : null
+}
+export function gravarEstado(banco: Banco, chave: string, valor: unknown) {
+  banco.prepare('INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor')
+    .run(chave, JSON.stringify(valor))
+}
+export function apagarEstado(banco: Banco, chave: string) {
+  banco.prepare('DELETE FROM estado WHERE chave = ?').run(chave)
+}

@@ -20,12 +20,20 @@ Esconde: escolha da Resposta pública em rodízio, janela de 7 dias, distinção
 Testes: banco SQLite `:memory:` + `MetaFalsa` + relógio injetado. Cobrem a ADR 0002 (uma por Pessoa por Regra) e a ADR 0006 (fila).
 
 ### 3. `token`
-`garantirToken(agora)`: renova se faltarem menos de 30 dias; em falha, grava o estado e dispara o Alerta.
+`garantir(agora)`: renova se faltarem menos de 30 dias e avisa se falhar. `renovar(agora)`: renovação imediata (botão do painel), que registra a falha no mesmo estado.
 Testes: `MetaFalsa` + relógio.
 
 ### 4. `retencao`
 `purgar(agora)`: apaga dados de Pessoas com mais de 90 dias e atualiza o contador agregado (ADR 0003).
 Testes: `:memory:` + relógio.
+
+### 4b. `saude`
+`registrarEvento(agora)` / `verificar(agora)`: avisa uma vez se, com Regra ligada, nenhum evento chegou em 24 h.
+Testes: `:memory:` + `AlertasFalsos` + relógio.
+
+### 4c. `regras`
+`criarRegra`, `atualizarRegra`, `ligarRegra` (recusa conflito de palavra e grava a hora em segundos), `validarRegra`.
+Todas as regras de Regra moram aqui; a rota só traduz HTTP.
 
 ### 5. `webhook` (borda HTTP fina)
 `verificarAssinatura(corpoBruto, cabecalho, segredo): boolean` (puro) + rotas GET/POST que só chamam `atendimento.receber`.
@@ -46,5 +54,5 @@ Lê o banco e chama `atendimento.reenviar`; não contém regra de negócio.
 O banco **não** é seam: produção e testes usam o mesmo `node:sqlite`, só muda o arquivo pelo `:memory:`.
 
 ## Agendamento
-Um único `setInterval` no processo chama `processarFila` (a cada 15 s), `garantirToken` (diário) e `purgar` (diário).
+Um `setInterval` chama `processarFila` (a cada 15 s); outro, de hora em hora, chama `token.garantir`, `purgar` e `saude.verificar`.
 Ele fica fora dos módulos, que só recebem `agora`, por isso o agendamento não precisa de teste próprio.

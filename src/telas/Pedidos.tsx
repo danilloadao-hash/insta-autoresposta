@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, Clock, MinusCircle, TriangleAlert } from 'lucide-react'
-import { api, dataHora, ErroApi, plural, quando, type Detalhe, type Item, type Status } from '../api.ts'
+import { api, dataHora, mensagemDe, plural, quando, type Detalhe, type Item, type Status } from '../api.ts'
 import type { Nav } from '../App.tsx'
+import { TAMANHO_PAGINA } from '../../shared/limites.ts'
 import { Falha } from './Inicio.tsx'
 
 const ROTULO: Record<Status, string> = { enviado: 'Enviado', falhou: 'Falhou', na_fila: 'Na fila', sem_envio: 'Sem envio' }
@@ -48,7 +49,7 @@ export function Pedidos({ nav, filtroInicial }: { nav: Nav; filtroInicial: 'todo
   const carregar = () => {
     setItens(null)
     setErro('')
-    buscar().then((l) => { setItens(l); setFim(l.length < 50) }, (e) => setErro(e instanceof ErroApi ? e.message : 'Não consegui carregar'))
+    buscar().then((l) => { setItens(l); setFim(l.length < TAMANHO_PAGINA) }, (e) => setErro(mensagemDe(e)))
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(carregar, [filtro])
@@ -59,9 +60,9 @@ export function Pedidos({ nav, filtroInicial }: { nav: Nav; filtroInicial: 'todo
     try {
       const l = await buscar(itens[itens.length - 1].criadoEm)
       setItens([...itens, ...l])
-      setFim(l.length < 50)
+      setFim(l.length < TAMANHO_PAGINA)
     } catch (e) {
-      nav.avisar({ texto: e instanceof ErroApi ? e.message : 'Não consegui carregar mais' })
+      nav.avisar({ texto: mensagemDe(e, 'Não consegui carregar mais') })
     } finally {
       setCarregandoMais(false)
     }
@@ -103,7 +104,7 @@ export function DetalheItem({ nav, tipo, id }: { nav: Nav; tipo: 'pedido' | 'sem
   const [reenviando, setReenviando] = useState(false)
 
   const carregar = () =>
-    api<Detalhe>(`/${tipo}/${id}`).then(setD, (e) => setErro(e instanceof ErroApi ? e.message : 'Não consegui carregar'))
+    api<Detalhe>(`/${tipo}/${id}`).then(setD, (e) => setErro(mensagemDe(e)))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { carregar() }, [tipo, id])
 
@@ -114,7 +115,7 @@ export function DetalheItem({ nav, tipo, id }: { nav: Nav; tipo: 'pedido' | 'sem
       setD(novo)
       nav.avisar({ texto: novo.status === 'enviado' ? 'Reenviado.' : novo.status === 'falhou' ? 'Falhou de novo. Veja o motivo.' : 'Voltou para a fila.' })
     } catch (e) {
-      nav.avisar({ texto: e instanceof ErroApi ? e.message : 'Não consegui reenviar' })
+      nav.avisar({ texto: mensagemDe(e, 'Não consegui reenviar') })
     } finally {
       setReenviando(false)
     }

@@ -20,7 +20,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 10 frontend-design — 2026-12-25, identidade "correnteza" + painel React + servidor HTTP, adapters Meta/Telegram, login
 - [x] 11 impeccable document — 2026-12-25, DESIGN.md "Correnteza"
 ## Fase 5 — Qualidade (por funcionalidade)
-- [ ] 12 simplify
+- [x] 12 simplify — 2026-12-25, 4 revisões; ~15 correções, 95 testes
 - [ ] 13 code-review + commit/push
 ## Fase 6 — Fechamento da interface
 - [ ] 14 agent-browser (antes)
@@ -50,3 +50,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 9 — núcleo test-first (60 testes); achado: rodadas simultâneas da fila enviavam em dobro → execução única. Falta: servidor HTTP, adapters reais (Meta/Telegram), agendador, login (etapa 10)
 - 2026-12-25 — etapa 10 — painel (Entrar, Início, Pedidos, Regras, Conta) + server/index.ts; 87 testes. Achado no teste real: hora da Meta em segundos descartava comentário do mesmo segundo da ligação → corrigido
 - 2026-12-25 — etapa 11 — DESIGN.md com tokens e regras de uso
+- 2026-12-25 — etapa 12 — utilitários compartilhados (tempo, estado, motivoDe, limites), módulo saude com testes, token.renovar, invariantes de Regra no módulo, hora em segundos na gravação

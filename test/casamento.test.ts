@@ -63,9 +63,3 @@ describe('casar: Escopo', () => {
   })
 })
 
-describe('casar: precisão da hora', () => {
-  it('a Meta informa a hora em segundos: comentário no mesmo segundo da ligação conta', () => {
-    expect(casar(comentario('fluxo', { criadoEm: 5000 }), [regra({ ligadaEm: 5730 })], CONTA)).not.toBeNull()
-    expect(casar(comentario('fluxo', { criadoEm: 4000 }), [regra({ ligadaEm: 5730 })], CONTA)).toBeNull()
-  })
-})

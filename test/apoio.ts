@@ -42,7 +42,7 @@ export function cenario() {
   const banco = abrirBanco(':memory:')
   const meta = new MetaFalsa()
   const alertas = new AlertasFalsos()
-  const atendimento = criarAtendimento({ banco, meta, alertas, contaId: CONTA })
+  const atendimento = criarAtendimento({ banco, meta, alertas, contaId: () => CONTA })
   const regra = (o: Partial<NovaRegra> = {}, agora = 0) =>
     criarRegra(banco, {
       palavra: 'FLUXO',

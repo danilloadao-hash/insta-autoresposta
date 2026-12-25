@@ -12,6 +12,9 @@ export class ErroApi extends Error {
 let aoPerderSessao = () => {}
 export const quandoPerderSessao = (f: () => void) => (aoPerderSessao = f)
 
+/** Mensagem pronta para a tela a partir de qualquer erro. */
+export const mensagemDe = (e: unknown, padrao = 'Não consegui carregar') => (e instanceof ErroApi ? e.message : padrao)
+
 export async function api<T>(caminho: string, opcoes: { metodo?: string; corpo?: unknown } = {}): Promise<T> {
   let r: Response
   try {
@@ -56,12 +59,12 @@ export interface Post { id: string; legenda: string; miniatura: string | null; l
 export interface Conta { conta: { id: string; usuario: string } | null; token: EstadoToken; telegram: boolean; ultimoEvento: number | null }
 
 // ── formatação ──
-const MIN = 60_000
+import { DIA, HORA, MIN } from '../shared/tempo.ts'
 export function quando(ms: number, agora = Date.now()) {
   const d = agora - ms
   if (d < MIN) return 'agora'
-  if (d < 60 * MIN) return `há ${Math.floor(d / MIN)} min`
-  if (d < 24 * 60 * MIN) return `há ${Math.floor(d / (60 * MIN))} h`
+  if (d < HORA) return `há ${Math.floor(d / MIN)} min`
+  if (d < DIA) return `há ${Math.floor(d / HORA)} h`
   return new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
 }
 export const dataHora = (ms: number) =>

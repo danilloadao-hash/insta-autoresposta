@@ -1,5 +1,5 @@
 import type { EventoComentario } from './atendimento.ts'
-import { ErroMeta, type Meta } from './meta.ts'
+import { ErroMeta, MOTIVO_GENERICO, type Meta } from './meta.ts'
 
 const RAIZ = 'https://graph.instagram.com'
 const BASE = `${RAIZ}/v23.0`
@@ -54,7 +54,7 @@ export function criarMetaGraph(contaId: () => string | null, token: () => string
         signal: AbortSignal.timeout(15_000),
       })
     } catch {
-      throw new ErroMeta('Falha de comunicação com o Instagram', false)
+      throw new ErroMeta(MOTIVO_GENERICO, false)
     }
     const corpo = await r.json().catch(() => ({}))
     if (!r.ok) throw traduzirErroGraph(r.status, corpo)

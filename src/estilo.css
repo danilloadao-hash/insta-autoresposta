@@ -170,6 +170,8 @@ button.faixa:hover { filter: brightness(0.98); }
 .filtro button[aria-pressed='true'] { background: var(--rio); color: var(--papel); }
 
 .campo { display: block; margin-bottom: var(--e5); }
+.grupo { border: 0; padding: 0; margin: 0 0 var(--e5); }
+.grupo > legend { font-weight: 600; margin-bottom: var(--e1); padding: 0; }
 .campo > span:first-child { display: block; font-weight: 600; margin-bottom: var(--e1); }
 .campo .ajuda { display: block; font-size: var(--t-1); color: var(--rio-suave); margin-top: var(--e1); }
 .campo .erro { display: block; font-size: var(--t-1); color: var(--falha); font-weight: 600; margin-top: var(--e1); }

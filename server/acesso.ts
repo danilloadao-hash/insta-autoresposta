@@ -1,9 +1,9 @@
 /** Login do único Administrador: senha (hash scrypt em variável de ambiente) + sessão em cookie. */
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { Banco } from './banco.ts'
+import { DIA, MIN } from '../shared/tempo.ts'
 
-const MIN = 60_000
-const DURACAO_SESSAO = 30 * 24 * 60 * MIN
+const DURACAO_SESSAO = 30 * DIA
 const MAX_ERROS = 5
 const BLOQUEIO = 15 * MIN
 

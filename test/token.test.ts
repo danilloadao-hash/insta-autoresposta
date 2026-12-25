@@ -59,3 +59,22 @@ describe('token', () => {
     expect(JSON.stringify(token.estado(0))).not.toContain('segredo-123')
   })
 })
+
+describe('token: renovar agora (botão do painel)', () => {
+  it('renova mesmo com validade longa', async () => {
+    const { meta, token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    expect(await token.renovar(DIA)).toEqual({ ok: true })
+    expect(meta.renovacoes).toEqual(['t1'])
+  })
+  it('falha fica registrada no estado, igual à renovação automática', async () => {
+    const { meta, token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    meta.falhaRenovacao = new ErroMeta('Token revogado na Meta', true)
+    expect(await token.renovar(DIA)).toEqual({ ok: false, erro: 'Token revogado na Meta' })
+    expect(token.estado(DIA)).toMatchObject({ situacao: 'erro', erro: 'Token revogado na Meta' })
+  })
+  it('sem Token, não há o que renovar', async () => {
+    expect(await cenario().token.renovar(0)).toEqual({ ok: false, erro: 'Conecte a conta primeiro' })
+  })
+})

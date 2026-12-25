@@ -44,13 +44,36 @@ describe('ligar e editar', () => {
     const b = abrirBanco(':memory:')
     const r = criarRegra(b, base, 0)
     ligarRegra(b, r.id, false, 100)
-    ligarRegra(b, r.id, true, 500)
-    expect(obterRegra(b, r.id)).toMatchObject({ ligada: true, ligadaEm: 500 })
+    ligarRegra(b, r.id, true, 5500)
+    expect(obterRegra(b, r.id)).toMatchObject({ ligada: true, ligadaEm: 5000 })
   })
   it('editar troca os textos e preserva ligação', () => {
     const b = abrirBanco(':memory:')
     const r = criarRegra(b, base, 0)
     atualizarRegra(b, r.id, { ...base, mensagem: 'novo link' })
     expect(obterRegra(b, r.id)).toMatchObject({ mensagem: 'novo link', ligada: true, ligadaEm: 0 })
+  })
+})
+
+describe('Regras: regras do módulo', () => {
+  it('o instante de ligação é gravado em segundos, como a hora da Meta', () => {
+    const b = abrirBanco(':memory:')
+    const r = criarRegra(b, base, 5730)
+    expect(r.ligadaEm).toBe(5000)
+    ligarRegra(b, r.id, false, 9000)
+    ligarRegra(b, r.id, true, 12_999)
+    expect(obterRegra(b, r.id)?.ligadaEm).toBe(12_000)
+  })
+  it('não liga se outra Regra ligada usa a mesma palavra no mesmo Escopo', () => {
+    const b = abrirBanco(':memory:')
+    const a = criarRegra(b, base, 0)
+    ligarRegra(b, a.id, false, 0)
+    const c = criarRegra(b, base, 0)
+    expect(ligarRegra(b, a.id, true, 10)).toBe(`Já existe uma Regra ligada com esta palavra (#${c.id})`)
+    expect(obterRegra(b, a.id)?.ligada).toBe(false)
+  })
+  it('frases públicas vazias são descartadas ao criar', () => {
+    const b = abrirBanco(':memory:')
+    expect(criarRegra(b, { ...base, frasesPublicas: [' Oi ', '', '  '] }, 0).frasesPublicas).toEqual(['Oi'])
   })
 })

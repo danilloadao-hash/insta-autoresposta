@@ -17,3 +17,8 @@ export class ErroMeta extends Error {
 export interface Alertas {
   enviar(texto: string): Promise<void>
 }
+
+export const MOTIVO_GENERICO = 'Falha de comunicação com o Instagram'
+
+/** Motivo em português de qualquer erro vindo da seam Meta. */
+export const motivoDe = (e: unknown, padrao = MOTIVO_GENERICO) => (e instanceof ErroMeta ? e.message : padrao)

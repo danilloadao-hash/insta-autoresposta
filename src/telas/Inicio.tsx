@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { api, ErroApi, plural, type Inicio as DadosInicio } from '../api.ts'
+import { api, mensagemDe, plural, type Inicio as DadosInicio } from '../api.ts'
 import type { Nav, Tela } from '../App.tsx'
 import { ListaItens } from './Pedidos.tsx'
 
 interface Estado { tom: 'calmo' | 'falha' | 'atencao'; frase: string; detalhe?: string; destino?: Tela }
 
-const HORA = 3600_000
+import { HORA } from '../../shared/tempo.ts'
 
 /** O que o painel diz primeiro: a pendência mais importante, ou "Tudo certo." */
 function estadoDe(d: DadosInicio, agora: number): Estado {
@@ -44,13 +44,16 @@ export function Inicio({ nav }: { nav: Nav }) {
   const carregar = () =>
     api<DadosInicio>('/inicio').then(
       (dados) => { setD(dados); setErro(''); nav.marcarFalhas(dados.falhasPendentes) },
-      (e) => setErro(e instanceof ErroApi ? e.message : 'Não consegui carregar'),
+      (e) => setErro(mensagemDe(e)),
     )
 
   useEffect(() => {
     carregar()
-    const t = window.setInterval(carregar, 30_000)
-    return () => window.clearInterval(t)
+    // atualiza a cada 30 s só com a aba visível; ao voltar para a aba, atualiza na hora
+    const t = window.setInterval(() => document.visibilityState === 'visible' && carregar(), 30_000)
+    const aoVoltar = () => document.visibilityState === 'visible' && carregar()
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', aoVoltar) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -62,7 +65,7 @@ export function Inicio({ nav }: { nav: Nav }) {
       setConfirmando(false)
       await carregar()
     } catch (e) {
-      nav.avisar({ texto: e instanceof ErroApi ? e.message : 'Não consegui reenviar' })
+      nav.avisar({ texto: mensagemDe(e, 'Não consegui reenviar') })
     } finally {
       setReenviando(false)
     }

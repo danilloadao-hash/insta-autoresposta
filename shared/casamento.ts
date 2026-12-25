@@ -5,7 +5,7 @@ export interface RegraCasavel {
   palavra: string
   escopo: Escopo
   ligada: boolean
-  /** instante (ms) em que a Regra foi ligada pela última vez */
+  /** instante (ms, em segundos inteiros como a hora da Meta) em que a Regra foi ligada pela última vez */
   ligadaEm: number
 }
 
@@ -30,15 +30,17 @@ const palavras = (t: string) => normalizar(t).split(/[^\p{L}\p{N}]+/u).filter(Bo
  * Ignora comentário da própria conta, resposta a comentário, Regra desligada e comentário anterior à ligação.
  * Desempate: Regra de um post vence a de todos os posts; depois, a de menor id.
  */
+/** O texto contém a Palavra-chave inteira (sem diferenciar maiúscula/minúscula nem acento)? */
+export const palavraCasa = (texto: string, palavra: string) => palavras(texto).includes(normalizar(palavra))
+
 export function casar<R extends RegraCasavel>(c: Comentario, regras: R[], contaId: string): R | null {
   if (c.autorId === contaId || c.paiId !== null) return null
-  const doTexto = new Set(palavras(c.texto))
   const candidatas = regras.filter(
     (r) =>
       r.ligada &&
-      c.criadoEm >= Math.floor(r.ligadaEm / 1000) * 1000 && // a Meta informa a hora em segundos
+      c.criadoEm >= r.ligadaEm &&
       (r.escopo.tipo === 'todos' || r.escopo.postId === c.postId) &&
-      doTexto.has(normalizar(r.palavra)),
+      palavraCasa(c.texto, r.palavra),
   )
   const peso = (r: R) => (r.escopo.tipo === 'post' ? 0 : 1)
   return candidatas.sort((a, b) => peso(a) - peso(b) || a.id - b.id)[0] ?? null
