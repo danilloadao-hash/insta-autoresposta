@@ -62,3 +62,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 21 — auditoria 19/20 (docs/AUDITORIA.md); axe 0 problemas em 7 telas após corrigir a tabela de Números.
 - 2026-12-25 — etapa 22 — 16 passos de ponta a ponta com Meta falsa (docs/E2E.md); corrigidos: faixa com Regras desligadas e scroll-padding sob as abas.
 - 2026-12-25 — etapa 23 — varredura visual de todas as telas (claro/escuro); erro da busca de posts ganhou Tentar de novo + Ir para Conta; DESIGN.md com sombras e movimento. Pronto para publicar (falta VPS + app na Meta).
+- 2026-12-25 — PUBLICADO em https://insta.187.41.96.184.sslip.io (systemd insta-autoresposta, porta 3340 só local, dados /var/lib/insta-autoresposta, segredos /etc/insta-autoresposta.env, backup 03:35 com 14 dias). Atualizar: bash deploy/publicar.sh. Falta: app na Meta (APP_SECRET) e teste real.

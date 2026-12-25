@@ -1,0 +1,8 @@
+# Bloco a ACRESCENTAR no /etc/caddy/Caddyfile da VPS. A Meta exige HTTPS no webhook.
+insta.187.41.96.184.sslip.io {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:3340
+}

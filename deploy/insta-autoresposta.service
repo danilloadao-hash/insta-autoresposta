@@ -1,0 +1,25 @@
+# Autoresposta do Instagram (systemd). Instalado por deploy/instalar.sh.
+[Unit]
+Description=insta-autoresposta - comentario com palavra-chave vira direct (API oficial da Meta)
+After=network.target
+
+[Service]
+Type=simple
+User=insta
+WorkingDirectory=/opt/insta-autoresposta
+ExecStart=/usr/bin/node server/index.ts
+Environment=PORTA=3340
+Environment=DADOS=/var/lib/insta-autoresposta
+Environment=NODE_ENV=production
+# Segredos (nunca no git): APP_SECRET, VERIFY_TOKEN, SENHA_HASH, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID
+EnvironmentFile=/etc/insta-autoresposta.env
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/insta-autoresposta
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
