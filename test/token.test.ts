@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { abrirBanco } from '../server/banco.ts'
+import { ErroMeta } from '../server/meta.ts'
+import { criarToken } from '../server/token.ts'
+import { AlertasFalsos, DIA, MetaFalsa } from './apoio.ts'
+
+function cenario() {
+  const meta = new MetaFalsa()
+  const alertas = new AlertasFalsos()
+  const token = criarToken({ banco: abrirBanco(':memory:'), meta, alertas })
+  return { meta, alertas, token }
+}
+const SESSENTA_DIAS = 60 * 24 * 3600
+
+describe('token', () => {
+  it('sem Token conectado, não faz nada e informa a situação', async () => {
+    const { meta, token } = cenario()
+    await token.garantir(0)
+    expect(meta.renovacoes).toEqual([])
+    expect(token.estado(0)).toMatchObject({ situacao: 'sem_token' })
+  })
+
+  it('com mais de 30 dias de validade, não renova', async () => {
+    const { meta, token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    await token.garantir(29 * DIA)
+    expect(meta.renovacoes).toEqual([])
+    expect(token.estado(29 * DIA)).toMatchObject({ situacao: 'ok', diasRestantes: 31 })
+  })
+
+  it('com menos de 30 dias, renova e passa a usar o Token novo', async () => {
+    const { meta, token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    await token.garantir(31 * DIA)
+    expect(meta.renovacoes).toEqual(['t1'])
+    expect(token.atual()).toBe('t1-novo')
+    expect(token.estado(31 * DIA)).toMatchObject({ situacao: 'ok', diasRestantes: 60, renovadoEm: 31 * DIA })
+  })
+
+  it('se a renovação falhar, mantém o Token atual, registra o motivo e avisa', async () => {
+    const { meta, alertas, token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    meta.falhaRenovacao = new ErroMeta('Token revogado na Meta', true)
+    await token.garantir(55 * DIA)
+    expect(token.atual()).toBe('t1')
+    expect(token.estado(55 * DIA)).toMatchObject({ situacao: 'erro', diasRestantes: 5, erro: 'Token revogado na Meta' })
+    expect(alertas.enviados).toEqual(['Não consegui renovar o token do Instagram (Token revogado na Meta). Ele vence em 5 dias.'])
+  })
+
+  it('Token vencido aparece como vencido', () => {
+    const { token } = cenario()
+    token.salvar('t1', SESSENTA_DIAS, 0)
+    expect(token.estado(61 * DIA)).toMatchObject({ situacao: 'vencido' })
+  })
+
+  it('o estado mostrado no painel nunca contém o Token', () => {
+    const { token } = cenario()
+    token.salvar('segredo-123', SESSENTA_DIAS, 0)
+    expect(JSON.stringify(token.estado(0))).not.toContain('segredo-123')
+  })
+})

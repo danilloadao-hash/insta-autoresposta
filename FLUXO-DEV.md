@@ -16,7 +16,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 7 design-everyday-things (fluxo) — 2026-12-25, 7→10/10 com 10 ajustes em SHAPE.md §8
 ## Fase 4 — Construção
 - [x] 8 init (CLAUDE.md) — 2026-12-25, CLAUDE.md + git init (sem remoto ainda)
-- [ ] 9 tdd
+- [x] 9 tdd — 2026-12-25, 60 testes: casar, assinatura, atendimento, token, retenção
 - [ ] 10 frontend-design
 - [ ] 11 impeccable document
 ## Fase 5 — Qualidade (por funcionalidade)
@@ -47,3 +47,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 6 — 5 telas, abas inferiores; +alerta webhook 24 h, comentários sem envio, reenviar todas
 - 2026-12-25 — etapa 7 — revisão de usabilidade: desfazer, avisos de modelo mental, validações
 - 2026-12-25 — etapa 8 — CLAUDE.md, .gitignore, primeiro commit local (identidade pessoal)
+- 2026-12-25 — etapa 9 — núcleo test-first (60 testes); achado: rodadas simultâneas da fila enviavam em dobro → execução única. Falta: servidor HTTP, adapters reais (Meta/Telegram), agendador, login (etapa 10)

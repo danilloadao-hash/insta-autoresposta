@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS sem_envio (       -- Comentários que casaram mas nã
   motivo TEXT NOT NULL,
   criado_em INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS contadores (      -- totais sem dados pessoais, sobrevivem à limpeza de 90 dias
+  regra_id INTEGER NOT NULL REFERENCES regras(id),
+  post_id TEXT NOT NULL,
+  pedidos INTEGER NOT NULL DEFAULT 0,
+  enviados INTEGER NOT NULL DEFAULT 0,
+  falhas INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (regra_id, post_id)
+);
 CREATE TABLE IF NOT EXISTS estado (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 `
 
