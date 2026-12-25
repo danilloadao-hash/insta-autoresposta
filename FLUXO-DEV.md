@@ -1,6 +1,6 @@
 # Fluxo-Dev — insta-autoresposta
 
-Iniciado: 2026-12-22 · Fase atual: 5
+Iniciado: 2026-12-22 · Fase atual: 6
 
 Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 
@@ -23,7 +23,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 12 simplify — 2026-12-25, 4 revisões; ~15 correções, 95 testes
 - [x] 13 code-review + commit/push — 2026-12-25, high: 10 achados corrigidos, 110 testes
 ## Fase 6 — Fechamento da interface
-- [ ] 14 agent-browser (antes)
+- [x] 14 agent-browser (antes) — 2026-12-25, 17 capturas + 7 observações em docs/capturas/antes
 - [ ] 15 impeccable critique
 - [ ] 16 impeccable clarify + harden
 - [ ] 17 impeccable adapt
@@ -52,3 +52,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 11 — DESIGN.md com tokens e regras de uso
 - 2026-12-25 — etapa 12 — utilitários compartilhados (tempo, estado, motivoDe, limites), módulo saude com testes, token.renovar, invariantes de Regra no módulo, hora em segundos na gravação
 - 2026-12-25 — etapa 13 — corrigidos: paginação com empate, alertas de falha travados, alerta de token a cada hora, fila sem proteção a erro, recebimento não atômico, validade do token suposta, 'já respondido' após timeout, limite da Meta queimando tentativas, caminho de arquivo, bloqueio de login global. A confirmar no teste real: texto do erro 'já respondido' da Meta
+- 2026-12-25 — etapa 14 — tour completo como usuário (celular, computador, escuro); observações em docs/capturas/antes/LEIA.md
