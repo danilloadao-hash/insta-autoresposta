@@ -31,6 +31,7 @@ export function App() {
   const [sessao, setSessao] = useState<boolean | null>(null)
   const [pilha, setPilha] = useState<Tela[]>([{ nome: 'inicio' }])
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [saindo, setSaindo] = useState(false)
   const [falhas, setFalhas] = useState(0)
   const temporizador = useRef<number>(0)
   const tela = pilha[pilha.length - 1]
@@ -43,7 +44,12 @@ export function App() {
   const avisar = useCallback((a: Aviso) => {
     window.clearTimeout(temporizador.current)
     setAviso(a)
-    temporizador.current = window.setTimeout(() => setAviso(null), a.acao ? 6000 : 3500)
+    setSaindo(false)
+    // sai pelo mesmo caminho por onde entrou (desce e some), depois desmonta
+    temporizador.current = window.setTimeout(() => {
+      setSaindo(true)
+      temporizador.current = window.setTimeout(() => setAviso(null), 200)
+    }, a.acao ? 6000 : 3500)
   }, [])
 
   const nav: Nav = {
@@ -86,7 +92,7 @@ export function App() {
       </div>
 
       {aviso && (
-        <div className="aviso-flutuante" role="status">
+        <div className="aviso-flutuante" data-saindo={saindo || undefined} role="status">
           <p>{aviso.texto}</p>
           {aviso.acao && (
             <button onClick={() => { aviso.acao!.fazer(); setAviso(null) }}>{aviso.acao.rotulo}</button>

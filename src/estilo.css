@@ -252,6 +252,16 @@ textarea.entrada { min-height: 8rem; max-height: 60vh; resize: vertical; line-he
 .aviso-flutuante p { margin: 0; flex: 1; font-size: var(--t-1); }
 .aviso-flutuante button { min-height: 44px; padding: 0 var(--e3); background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 @keyframes sobe { from { transform: translate(-50%, 12px); opacity: 0; } }
+@keyframes desce { to { transform: translate(-50%, 12px); opacity: 0; } }
+.aviso-flutuante[data-saindo] { animation: desce 200ms var(--sai) forwards; }
+
+/* ── toque: resposta no instante do toque, sem atraso de 300 ms ── */
+button, .escolha span, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.item, .aba, .icone-botao, .voltar, .filtro button, .escolha span, button.faixa { transition: background 160ms var(--sai), transform 160ms var(--sai), opacity 160ms var(--sai); }
+.item:active, .icone-botao:active, .filtro button:active:not([aria-pressed='true']), .escolha span:active { background: var(--calmo-fundo); transition-duration: 0s; }
+.aba:active, .voltar:active { opacity: 0.6; transition-duration: 0s; }
+button.faixa:active { transform: scale(0.99); transition-duration: 0s; }
+.botao:active { transition-duration: 0s; }
 
 /* ── entrar ── */
 .entrar { min-height: 100dvh; display: grid; align-content: center; max-width: 24rem; margin: 0 auto; padding: var(--e5); }
@@ -272,5 +282,19 @@ textarea.entrada { min-height: 8rem; max-height: 60vh; resize: vertical; line-he
   .item:hover, .filtro button:hover:not([aria-pressed='true']) { background: var(--nevoa); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* sem deslocamento nem escala; só esmaecer, que ajuda a perceber o que mudou */
+  *, *::before, *::after { transition-property: background, color, opacity !important; }
+  .botao:active, button.faixa:active { transform: none; }
+  .aviso-flutuante { animation-name: aparece; }
+  .aviso-flutuante[data-saindo] { animation-name: esmaece; }
+  .interruptor::after { transition: none; }
+}
+@keyframes aparece { from { opacity: 0; } }
+@keyframes esmaece { to { opacity: 0; } }
+@media (prefers-reduced-transparency: reduce) {
+  .abas { background: var(--papel); backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .abas { background: var(--papel); backdrop-filter: none; border-top-color: var(--rio); }
+  .item, .faixa, .secao .lista { box-shadow: inset 0 0 0 1px var(--rio-suave); }
 }

@@ -27,7 +27,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - [x] 15 impeccable critique — 2026-12-25, 28/40; prioridades em docs/CRITICA.md
 - [x] 16 impeccable clarify + harden
 - [x] 17 impeccable adapt
-- [ ] 18 apple-design
+- [x] 18 apple-design
 - [ ] 19 design-everyday-things (nota final)
 ## Fase 7 — Pré-publicação
 - [ ] 20 security-review
@@ -56,3 +56,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 15 — crítica dupla (design + detector): 28/40; P1 falha sem próximo passo e erro de token sem caminho; contraste 4,2:1 no vermelho de falha
 - 2026-12-25 — etapa 16 — falhas com tipo (pessoa/token/janela) e orientação por pedido; Reenviar só quando adianta; Inicio com 'Ver falhas'; textos sem 'Toque para'; contraste da falha, placeholder e botão desabilitado. Ficam para a 17/18: foco no 1º campo inválido, textos da Conta (Telegram) e peso do teste ao vivo.
 - 2026-12-25 — etapa 17 — filtros 44 px, caixa de mensagem cresce com o texto, coluna 48rem no computador e hover; pendências da 16: foco no 1º campo inválido + resumo único de erros, Telegram em linguagem simples, 'Trocar o token' recolhido, teste ao vivo com destaque, interruptor com nome fixo. Conferido no navegador (390 px e 1280 px).
+- 2026-12-25 — etapa 18 — resposta no toque (fundo/opacidade instantâneos em itens, abas, filtros, voltar, faixa; touch-action sem atraso), aviso sai pelo mesmo caminho por onde entra, movimento reduzido vira só esmaecer, abas sólidas com transparência reduzida/contraste alto.
