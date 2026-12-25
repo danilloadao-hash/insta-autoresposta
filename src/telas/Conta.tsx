@@ -63,9 +63,11 @@ export function Conta({ nav, aoSair }: { nav: Nav; aoSair: () => void }) {
                 </button>
               </div>
             )}
-            <form onSubmit={conectar} style={{ marginTop: 'var(--e5)' }}>
+            <details className="trocar" open={!d.conta}>
+            <summary>{d.conta ? 'Trocar o token' : 'Conectar a conta'}</summary>
+            <form onSubmit={conectar} style={{ marginTop: 'var(--e3)' }}>
               <label className="campo">
-                <span>{d.conta ? 'Trocar o token' : 'Conectar a conta'}</span>
+                <span>Token do Instagram</span>
                 <input
                   className="entrada" type="password" autoComplete="off" value={novoToken}
                   onChange={(e) => setNovoToken(e.target.value)} aria-invalid={!!erroToken} aria-describedby="ajuda-token"
@@ -77,12 +79,13 @@ export function Conta({ nav, aoSair }: { nav: Nav; aoSair: () => void }) {
               </label>
               <button className="botao" disabled={!novoToken.trim() || !!ocupado}>{ocupado === 'conectar' ? 'Conectando…' : 'Conectar'}</button>
             </form>
+            </details>
           </section>
 
           <section className="secao" aria-labelledby="t-alertas">
             <h2 id="t-alertas">Alertas no Telegram</h2>
             <div className="vazio">
-              <p>{d.telegram ? 'Configurado. Você recebe um aviso quando envios falham ou o token não renova.' : 'Não configurado. Defina TELEGRAM_TOKEN e TELEGRAM_CHAT_ID no servidor.'}</p>
+              <p>{d.telegram ? 'Ligado. Você recebe uma mensagem no Telegram quando um direct não sai ou o token não renova.' : 'Desligado: sem isso você só descobre uma falha abrindo o painel. Para ligar, quem cuida do servidor informa o robô e o chat do Telegram (TELEGRAM_TOKEN e TELEGRAM_CHAT_ID).'}</p>
               {d.telegram && (
                 <button className="botao secundario" disabled={!!ocupado}
                   onClick={() => executar('telegram', async () => { await api('/conta/testar-telegram', { metodo: 'POST' }); nav.avisar({ texto: 'Mensagem de teste enviada. Confira o Telegram.' }) })}>

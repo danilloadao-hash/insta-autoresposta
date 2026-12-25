@@ -49,7 +49,7 @@ export function Regras({ nav }: { nav: Nav }) {
               </button>
               <button
                 className="interruptor" role="switch" aria-checked={r.ligada}
-                aria-label={`${r.ligada ? 'Desligar' : 'Ligar'} a Regra ${r.palavra}`}
+                aria-label={`Regra ${r.palavra} ligada`}
                 onClick={() => ligar(r, !r.ligada)}
               />
             </li>
@@ -134,7 +134,11 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
       nav.avisar({ texto: id === 'nova' ? 'Regra criada e ligada.' : 'Regra salva.' })
       nav.ir({ nome: 'regras' })
     } catch (err) {
-      if (err instanceof ErroApi && err.erros) setErros(err.erros)
+      if (err instanceof ErroApi && err.erros) {
+        setErros(err.erros)
+        // depois de pintar os erros, leva o foco ao primeiro campo inválido
+        requestAnimationFrame(() => (e.target as HTMLFormElement).querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+      }
       else nav.avisar({ texto: mensagemDe(err, 'Não consegui salvar') })
     } finally {
       setSalvando(false)
@@ -161,7 +165,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
             aria-invalid={!!erros.palavra} aria-describedby="ajuda-palavra"
           />
           <span className="ajuda" id="ajuda-palavra">Uma palavra só. Maiúscula, minúscula e acento não fazem diferença.</span>
-          {erros.palavra && <span className="erro" role="alert">{erros.palavra}</span>}
+          {erros.palavra && <span className="erro">{erros.palavra}</span>}
         </label>
 
         <fieldset className="campo grupo">
@@ -192,7 +196,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
               </div>
             )
           )}
-          {erros.escopo && <span className="erro" role="alert">{erros.escopo}</span>}
+          {erros.escopo && <span className="erro">{erros.escopo}</span>}
         </fieldset>
 
         <label className="campo">
@@ -201,7 +205,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
             <span className={`contador num${passou ? ' passou' : ''}`}>{form.mensagem.length}/{LIMITE_MENSAGEM}</span>
           </span>
           <textarea className="entrada" value={form.mensagem} onChange={(e) => mudar({ mensagem: e.target.value })} aria-invalid={!!erros.mensagem || passou} />
-          {erros.mensagem && <span className="erro" role="alert">{erros.mensagem}</span>}
+          {erros.mensagem && <span className="erro">{erros.mensagem}</span>}
         </label>
         {id !== 'nova' && (
           <p className="aviso"><Info size={16} aria-hidden />Vale só para os próximos pedidos. Quem já recebeu não recebe de novo.</p>
@@ -227,7 +231,7 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
           <button type="button" className="botao secundario" onClick={() => mudar({ frasesPublicas: [...form.frasesPublicas, ''] })}>
             <Plus size={18} aria-hidden />Outra resposta
           </button>
-          {erros.frasesPublicas && <span className="erro" role="alert">{erros.frasesPublicas}</span>}
+          {erros.frasesPublicas && <span className="erro">{erros.frasesPublicas}</span>}
         </fieldset>
 
         <div className="teste">
@@ -242,6 +246,9 @@ export function EditorRegra({ nav, id }: { nav: Nav; id: number | 'nova' }) {
           )}
         </div>
 
+        {Object.keys(erros).length > 0 && (
+          <p className="motivo" role="alert">{plural(Object.keys(erros).length, 'campo precisa', 'campos precisam')} de ajuste antes de salvar.</p>
+        )}
         <button className="botao largo" disabled={salvando || passou}>
           {salvando ? 'Salvando…' : id === 'nova' ? 'Criar Regra' : 'Salvar Regra'}
         </button>
