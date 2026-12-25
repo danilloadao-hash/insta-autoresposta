@@ -20,7 +20,7 @@ export interface Comentario {
 }
 
 /** minúsculas, sem acento */
-const normalizar = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export const normalizar = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** palavras do texto: sequências de letras/dígitos (pontuação, emoji e # separam) */
 const palavras = (t: string) => normalizar(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
@@ -36,7 +36,7 @@ export function casar<R extends RegraCasavel>(c: Comentario, regras: R[], contaI
   const candidatas = regras.filter(
     (r) =>
       r.ligada &&
-      c.criadoEm >= r.ligadaEm &&
+      c.criadoEm >= Math.floor(r.ligadaEm / 1000) * 1000 && // a Meta informa a hora em segundos
       (r.escopo.tipo === 'todos' || r.escopo.postId === c.postId) &&
       doTexto.has(normalizar(r.palavra)),
   )

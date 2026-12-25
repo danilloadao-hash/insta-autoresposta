@@ -17,7 +17,7 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 ## Fase 4 — Construção
 - [x] 8 init (CLAUDE.md) — 2026-12-25, CLAUDE.md + git init (sem remoto ainda)
 - [x] 9 tdd — 2026-12-25, 60 testes: casar, assinatura, atendimento, token, retenção
-- [ ] 10 frontend-design
+- [x] 10 frontend-design — 2026-12-25, identidade "correnteza" + painel React + servidor HTTP, adapters Meta/Telegram, login
 - [ ] 11 impeccable document
 ## Fase 5 — Qualidade (por funcionalidade)
 - [ ] 12 simplify
@@ -48,3 +48,4 @@ Legenda: [ ] pendente · [x] feito · [-] pulado (motivo)
 - 2026-12-25 — etapa 7 — revisão de usabilidade: desfazer, avisos de modelo mental, validações
 - 2026-12-25 — etapa 8 — CLAUDE.md, .gitignore, primeiro commit local (identidade pessoal)
 - 2026-12-25 — etapa 9 — núcleo test-first (60 testes); achado: rodadas simultâneas da fila enviavam em dobro → execução única. Falta: servidor HTTP, adapters reais (Meta/Telegram), agendador, login (etapa 10)
+- 2026-12-25 — etapa 10 — painel (Entrar, Início, Pedidos, Regras, Conta) + server/index.ts; 87 testes. Achado no teste real: hora da Meta em segundos descartava comentário do mesmo segundo da ligação → corrigido

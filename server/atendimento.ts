@@ -47,13 +47,14 @@ const ESPERAS = [MIN, 5 * MIN, 30 * MIN]
 const traduzir = (erro: unknown) =>
   erro instanceof ErroMeta ? { motivo: erro.message, definitivo: erro.definitivo } : { motivo: MOTIVO_GENERICO, definitivo: false }
 
-interface Deps { banco: Banco; meta: Meta; alertas: Alertas; contaId: string }
+/** contaId: a conta conectada (pode ser lida na hora, pois muda ao conectar). */
+interface Deps { banco: Banco; meta: Meta; alertas: Alertas; contaId: string | (() => string) }
 
 export function criarAtendimento({ banco, meta, alertas, contaId }: Deps) {
   function receber(e: EventoComentario, agora: number): ResultadoRecebimento {
     const novo = banco.prepare('INSERT OR IGNORE INTO comentarios (id, recebido_em) VALUES (?, ?)').run(e.id, agora)
     if (novo.changes === 0) return { resultado: 'duplicado' }
-    const regra = casar(e, listarRegras(banco), contaId)
+    const regra = casar(e, listarRegras(banco), typeof contaId === 'function' ? contaId() : contaId)
     if (!regra) return { resultado: 'ignorado' }
     const jaTem = banco.prepare('SELECT 1 FROM pedidos WHERE pessoa_id = ? AND regra_id = ?').get(e.autorId, regra.id)
     if (jaTem) return semEnvioPor(e, regra.id, MOTIVO_JA_RECEBEU, agora)
