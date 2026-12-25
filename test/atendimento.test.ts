@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest'
+import { cenario, DIA, evento, MIN } from './apoio.ts'
+import { ErroMeta } from '../server/meta.ts'
+
+describe('atendimento: caminho feliz', () => {
+  it('comentário com a Palavra-chave vira Pedido e a fila envia direct e resposta pública', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    const e = evento('quero o fluxo')
+    expect(atendimento.receber(e, 2000)).toEqual({ resultado: 'pedido' })
+    await atendimento.processarFila(2000)
+    expect(meta.privadas).toEqual([{ comentarioId: e.id, texto: 'Aqui está o link' }])
+    expect(meta.publicas).toEqual([{ comentarioId: e.id, texto: 'Te mandei no direct!' }])
+    expect(atendimento.pedidos()[0]).toMatchObject({ pessoaUsuario: 'maria', status: 'enviado' })
+  })
+
+  it('comentário que não casa não gera nada', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    expect(atendimento.receber(evento('lindo vídeo'), 2000)).toEqual({ resultado: 'ignorado' })
+    await atendimento.processarFila(2000)
+    expect(meta.privadas).toEqual([])
+    expect(atendimento.pedidos()).toEqual([])
+  })
+})
+
+describe('atendimento: uma vez só (ADR 0002)', () => {
+  it('o mesmo evento reenviado pela Meta é ignorado e não envia duas vezes', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    const e = evento('fluxo')
+    atendimento.receber(e, 2000)
+    expect(atendimento.receber(e, 2001)).toEqual({ resultado: 'duplicado' })
+    await atendimento.processarFila(3000)
+    expect(meta.privadas).toHaveLength(1)
+  })
+
+  it('a mesma Pessoa comentando de novo não recebe outra vez, e o motivo fica registrado', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo'), 2000)
+    expect(atendimento.receber(evento('FLUXO de novo'), 2500)).toEqual({
+      resultado: 'sem_envio', motivo: 'Já recebeu por esta Regra',
+    })
+    await atendimento.processarFila(3000)
+    expect(meta.privadas).toHaveLength(1)
+    expect(atendimento.semEnvio()).toMatchObject([
+      { pessoaUsuario: 'maria', comentarioTexto: 'FLUXO de novo', motivo: 'Já recebeu por esta Regra' },
+    ])
+  })
+
+  it('a mesma Pessoa recebe de Regras diferentes', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    regra({ palavra: 'guia', mensagem: 'O guia' })
+    atendimento.receber(evento('fluxo'), 2000)
+    expect(atendimento.receber(evento('guia'), 2000)).toEqual({ resultado: 'pedido' })
+    await atendimento.processarFila(3000)
+    expect(meta.privadas.map((p) => p.texto)).toEqual(['Aqui está o link', 'O guia'])
+  })
+})
+
+describe('atendimento: Resposta pública', () => {
+  it('as frases públicas se alternam em rodízio', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra({ frasesPublicas: ['A', 'B'] })
+    for (const autorId of ['p1', 'p2', 'p3']) atendimento.receber(evento('fluxo', { autorId }), 2000)
+    await atendimento.processarFila(3000)
+    expect(meta.publicas.map((p) => p.texto)).toEqual(['A', 'B', 'A'])
+  })
+})
+
+describe('atendimento: falhas e novas tentativas (ADR 0006)', () => {
+  const temporario = () => new ErroMeta('Instagram fora do ar', false)
+
+  it('erro temporário: tenta de novo 1, 5 e 30 min depois; na quarta falha marca "falhou"', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [temporario(), temporario(), temporario(), temporario()]
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'na_fila', tentativas: 1 })
+    await atendimento.processarFila(MIN - 1) // ainda não venceu
+    expect(atendimento.pedidos()[0]).toMatchObject({ tentativas: 1 })
+    await atendimento.processarFila(MIN)
+    await atendimento.processarFila(MIN + 5 * MIN)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'na_fila', tentativas: 3 })
+    await atendimento.processarFila(MIN + 5 * MIN + 30 * MIN)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'falhou', tentativas: 4, motivo: 'Instagram fora do ar' })
+  })
+
+  it('erro temporário seguido de sucesso termina enviado', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [temporario()]
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    await atendimento.processarFila(MIN)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'enviado', tentativas: 2 })
+    expect(meta.privadas).toHaveLength(1)
+  })
+
+  it('erro definitivo marca "falhou" na hora, sem novas tentativas', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [new ErroMeta('A pessoa bloqueou mensagens', true)]
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'falhou', tentativas: 1, motivo: 'A pessoa bloqueou mensagens' })
+  })
+
+  it('erro inesperado (não traduzido) conta como temporário, com motivo genérico em português', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [new Error('ECONNRESET') as ErroMeta]
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'na_fila', motivo: 'Falha de comunicação com o Instagram' })
+  })
+
+  it('comentário com mais de 7 dias falha sem chamar a Meta', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo', { criadoEm: 0 }), 0)
+    await atendimento.processarFila(7 * DIA + 1)
+    expect(meta.privadas).toEqual([])
+    expect(atendimento.pedidos()[0]).toMatchObject({
+      status: 'falhou',
+      motivo: 'Comentário com mais de 7 dias; a Meta não deixa mais responder no direct',
+    })
+  })
+
+  it('falha só na Resposta pública não derruba o Pedido', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhaPublica = new ErroMeta('Comentário apagado', true)
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'enviado' })
+    expect(meta.privadas).toHaveLength(1)
+  })
+})
+
+describe('atendimento: Alerta e Reenvio', () => {
+  const definitivo = () => new ErroMeta('A pessoa bloqueou mensagens', true)
+
+  it('avisa no Telegram quando surgem falhas, sem repetir enquanto houver falhas pendentes', async () => {
+    const { atendimento, meta, alertas, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [definitivo(), definitivo()]
+    atendimento.receber(evento('fluxo', { autorId: 'p1' }), 0)
+    await atendimento.processarFila(0)
+    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 0)
+    await atendimento.processarFila(0)
+    expect(alertas.enviados).toEqual(['1 envio falhou. Abra o painel para ver o motivo e reenviar.'])
+  })
+
+  it('reenviar volta o Pedido para a fila; resolvidas as falhas, uma nova falha avisa de novo', async () => {
+    const { atendimento, meta, alertas, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [definitivo()]
+    atendimento.receber(evento('fluxo', { autorId: 'p1' }), 0)
+    await atendimento.processarFila(0)
+    const id = atendimento.pedidos()[0].id
+    expect(atendimento.reenviar(id, 10)).toBe(true)
+    await atendimento.processarFila(10)
+    expect(atendimento.pedidos()[0]).toMatchObject({ status: 'enviado', motivo: null })
+
+    meta.falhasPrivada = [definitivo()]
+    atendimento.receber(evento('fluxo', { autorId: 'p2' }), 20)
+    await atendimento.processarFila(20)
+    expect(alertas.enviados).toHaveLength(2)
+  })
+
+  it('só reenvia Pedido que falhou', async () => {
+    const { atendimento, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo'), 0)
+    await atendimento.processarFila(0)
+    expect(atendimento.reenviar(atendimento.pedidos()[0].id, 10)).toBe(false)
+    expect(atendimento.reenviar(9999, 10)).toBe(false)
+  })
+
+  it('reenviarFalhas devolve todas as falhas à fila e diz quantas', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    meta.falhasPrivada = [definitivo(), definitivo()]
+    for (const autorId of ['p1', 'p2', 'p3']) atendimento.receber(evento('fluxo', { autorId }), 0)
+    await atendimento.processarFila(0)
+    expect(atendimento.reenviarFalhas(10)).toBe(2)
+    await atendimento.processarFila(10)
+    expect(atendimento.pedidos().every((p) => p.status === 'enviado')).toBe(true)
+  })
+})
+
+describe('atendimento: concorrência', () => {
+  it('duas rodadas simultâneas da fila não enviam o mesmo Pedido duas vezes', async () => {
+    const { atendimento, meta, regra } = cenario()
+    regra()
+    atendimento.receber(evento('fluxo'), 0)
+    await Promise.all([atendimento.processarFila(0), atendimento.processarFila(0)])
+    expect(meta.privadas).toHaveLength(1)
+  })
+})
