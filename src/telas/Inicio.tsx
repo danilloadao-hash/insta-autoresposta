@@ -16,8 +16,8 @@ function estadoDe(d: DadosInicio, agora: number): Estado {
   if (d.falhasPendentes > 0)
     return {
       tom: 'falha',
-      frase: `${plural(d.falhasPendentes, 'envio falhou', 'envios falharam')}.`,
-      detalhe: 'Cada falha diz o motivo e se ainda dá para reenviar.',
+      frase: `${plural(d.falhasPendentes, 'falha', 'falhas')} para reenviar.`,
+      detalhe: 'Ainda dá tempo. Cada falha diz o motivo e o prazo.',
       destino: { nome: 'pedidos', filtro: 'falhas' },
     }
   if (d.token.situacao === 'erro')
